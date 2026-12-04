@@ -1,0 +1,46 @@
+{
+  "client": "codex",
+  "model": "gpt-6.1-sol",
+  "client_version": "0.173.0",
+  "reasoning_effort": "high",
+  "harness": "pio-work-1.99.0-seven-viewer-compat-local",
+  "billing_channel": "subscription",
+  "solve_timeout_seconds": 18000,
+  "time_series": "exam",
+  "delegation": "native_disabled",
+  "network_profile": "open-book_shell",
+  "deadline_disclosed": null,
+  "statement_sha256": "8a6ccb3e673826d1f8220fda53eb310e3ec18c136d87ce8f4cebb2a08614e7e5",
+  "starter_dt_sha256": "f40d084818b0d1cfe503fc7653a6a13f1a8e47fcd1688dad6245b12744eb4638",
+  "profile_sha256": "3aa16c010641d43f8dfb0a40f2c182f7f7b97153210ca62c11a7e192f0799ece",
+  "execution_policy_sha256": "fd2cd554bb1eff56e5a09f817ecf5eaa2f4d29851499d98c9a0a1675fd07aa4b",
+  "calibration_sha256": null,
+  "started_at": "2026-12-03T20:03:39.293392+00:00",
+  "timing": {
+    "prepare_ms": 11656,
+    "solve_ms": 4642625,
+    "grade_ms": 287656
+  },
+  "original_submission_valid": true,
+  "model_provenance": "requested_only",
+  "tokens": {
+    "input": 36166979,
+    "cached_input": 35890048,
+    "cache_creation_input": null,
+    "fresh_input": 276931,
+    "output": 152454,
+    "reasoning_output": 64992,
+    "total": 36319433,
+    "coverage": "reported_completed_root_turns"
+  },
+  "tools": {
+    "mcp_calls": 91,
+    "unica_calls": 0,
+    "failed_calls": 0
+  },
+  "process": {
+    "status": "completed",
+    "exit_code": 0,
+    "stop_confirmed": true
+  }
+}
