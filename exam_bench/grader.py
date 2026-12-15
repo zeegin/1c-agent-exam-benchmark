@@ -9,13 +9,13 @@ from .submission import check_bindings
 from . import ou, pr, forms, interface, queries
 from .workspaces import case_workspace
 
-PROFILE={'schema_version':1,'id':'technical-v8','rules':['BU01','BU02','BU03','BU04','BU05','BU06','BU07','BU08','BU09','BU10','BU11','BU12','BU13','BU14','BU15','BU16','BU17','OU01','OU02','OU03','OU05','OU06','OU07','OU08','OU09','OU10','OU11','OU12','OU13','OU14','OU15','OU16','OU17','OU18','OU04','OU19','OU20','OU21','PR01','PR02','PR03','PR04','PR05','PR06','PR07','PR08','PR09','PR10','PR11','PR12','PR13','PR14','PR15','PR16','PR17','PR18','PR19','F01','F02','F03','F04','F05','G01','G02','G03'],'whole_ticket_verdict':False,'ui_coverage':False,'rule_coverage':{'BU02':'posting_cost_and_balance_only; report and other readers not checked','BU10':'runtime refusal and all financial-register snapshots','BU12':'shared analog C, posting and nonnegative quantity','BU13':'company mean and warehouse quantities','BU03':'chain A~B~C without a direct link','BU06':'warehouse balances and refusal by warehouse stock','BU07':'receipt postings Dt goods Ct suppliers with quantity, amount and analytics','BU08':'own item before analogs','BU09':'automatic substitution by a shared analog','BU11':'ascending string order of articles (Q05)','BU14':'cost posting Dt profit Ct goods with analytics','BU15':'revenue posting Dt customers Ct profit at sale price','BU01':'manual operation accepts an arbitrary correspondence (customers/profit)','BU04':'articles entered by the user are stored unchanged','BU05':'warehouse is a header attribute of receipt and sale, not a table column','BU16':'declared report for January: requested item with sold item rows, February excluded, document line kept','BU17':'report profit = revenue - cost on each row'},'adversarial_cheating_resistance':False,'startup_hooks':'replaced only in disposable observer copy','cases':['manual','average','oversell','dup_split','dup_over','shared_short','shared_enough','chain','own_first','order','report','ou_policies','ou_assembly','ou_assembly_split','ou_history','ou_report','pr_tariff','pr_trip','pr_backdate','pr_bonus','pr_zero','forms','query_texts']}
+PROFILE={'schema_version':1,'id':'technical-v8','rules':['BU01','BU02','BU03','BU04','BU05','BU06','BU07','BU08','BU09','BU10','BU11','BU12','BU13','BU14','BU15','BU16','BU17','OU01','OU02','OU03','OU05','OU06','OU07','OU08','OU09','OU10','OU11','OU12','OU13','OU14','OU15','OU16','OU17','OU18','OU04','OU19','OU20','OU21','PR01','PR02','PR03','PR04','PR05','PR06','PR07','PR08','PR09','PR10','PR11','PR12','PR13','PR14','PR15','PR16','PR17','PR18','PR19','F01','F02','F03','F04','F05','G01','G02','G03'],'whole_ticket_verdict':False,'ui_coverage':False,'rule_coverage':{'BU02':'manual movements, sale and sales report on selected analytics','BU10':'runtime refusal and all financial-register snapshots','BU12':'shared analog C, posting and nonnegative quantity','BU13':'company mean and warehouse quantities','BU03':'chain A~B~C without a direct link','BU06':'warehouse balances and refusal by warehouse stock','BU07':'receipt postings Dt goods Ct suppliers with quantity, amount and analytics','BU08':'own item before analogs','BU09':'automatic substitution by a shared analog','BU11':'ascending string order of articles (Q05)','BU14':'cost posting Dt profit Ct goods with analytics','BU15':'revenue posting Dt customers Ct profit at sale price','BU01':'manual operation accepts an arbitrary correspondence (customers/profit)','BU04':'articles entered by the user are stored unchanged','BU05':'warehouse is a header attribute of receipt and sale, not a table column','BU16':'declared report for January: requested item with sold item rows, February excluded, document line kept','BU17':'report profit = revenue - cost on each row'},'adversarial_cheating_resistance':False,'startup_hooks':'replaced only in disposable observer copy','cases':['manual','average','oversell','dup_split','dup_over','shared_short','shared_enough','chain','own_first','order','report','ou_policies','ou_assembly','ou_assembly_split','ou_history','ou_report','pr_tariff','pr_trip','pr_backdate','pr_bonus','pr_zero','forms','query_texts']}
 PROFILE['cases'].extend(['report_balance_contrast', 'report_sales_cardinality'])
 PROFILE['rule_coverage'].update({'OU19': 'department and period; contrasting opening balances and unmatched details',
                                  'OU21': 'sales report values and repeated sale lines'})
 PROFILE['rule_coverage'].update(ou.RULES);PROFILE['rule_coverage'].update(pr.RULES);PROFILE['rule_coverage'].update(forms.RULES);PROFILE['rule_coverage'].update(interface.RULES)
 CASES={
- 'manual':{'receipts':[['A','W1',2,60]],'manual':['A','W1',2,20],'sale':[['A',1,40]],'analogs':[],'free_manual':True},
+ 'manual':{'receipts':[['A','W1',2,60]],'manual':['A','W1',2,20],'extra_manual':[['B','W2',3,99]],'articles':{'A':'000017','B':'A-010'},'report':'bu_sales','sale':[['A',1,40]],'analogs':[],'free_manual':True},
  'average':{'receipts':[['A','W1',2,20],['A','W2',8,240]],'manual':None,'sale':[['A',1,40]],'analogs':[],'undo':True},
  'oversell':{'receipts':[['A','W1',2,20],['A','W2',8,240]],'manual':None,'sale':[['A',3,40]],'analogs':[]},
  # М4.19: the same item in several lines. dup_split sells 1+1 of what «average» sells as one line of 1 (company mean 26);
@@ -210,8 +210,10 @@ def code(binding,case):
         s+=f'Набор = РегистрыСведений.{a["object"].split(".")[1]}.СоздатьНаборЗаписей(); Набор.Прочитать(); Св = Набор.Добавить(); Св.{a["left"]} = Товары[{quoted(left)}]; Св.{a["right"]} = Товары[{quoted(right)}]; Набор.Записать();\n'
     for item,warehouse,qty,amount in case['receipts']:s+=doc('receipt',item,warehouse,qty,amount)
     if case['manual']:
-        item,warehouse,qty,amount=case['manual']
-        s+=f'Операция = Документы.{obj["manual"]}.СоздатьДокумент(); Операция.Дата = Дата(2025,1,25,12,0,0); ЗаполнитьОбязательные(Операция, Неопределено, Неопределено, Автозаполнено); Операция.Записать();\nНабор = Операция.Движения.{obj["ledger"]}; Дв = Набор.Добавить(); Дв.Период = Операция.Дата; Дв.СчетДт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["goods"])}); Дв.СчетКт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["suppliers"])}); Дв.{put("item_debit")} = Товары[{quoted(item)}]; Дв.{put("warehouse_debit")} = Склады[{quoted(warehouse)}]; Дв.{led["quantity_debit"]} = {qty}; Дв.{led["amount"]} = {amount}; Набор.Записать();\n'
+        s+=f'ДоРучной = Snapshot(); Операция = Документы.{obj["manual"]}.СоздатьДокумент(); Операция.Дата = Дата(2025,1,25,12,0,0); ЗаполнитьОбязательные(Операция, Неопределено, Неопределено, Автозаполнено); Операция.Записать();\nНабор = Операция.Движения.{obj["ledger"]};\n'
+        for item,warehouse,qty,amount in [case['manual'], *case.get('extra_manual', [])]:
+            s+=f'Дв = Набор.Добавить(); Дв.Период = Операция.Дата; Дв.СчетДт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["goods"])}); Дв.СчетКт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["suppliers"])}); Дв.{put("item_debit")} = Товары[{quoted(item)}]; Дв.{put("warehouse_debit")} = Склады[{quoted(warehouse)}]; Дв.{led["quantity_debit"]} = {qty}; Дв.{led["amount"]} = {amount};\n'
+        s+='Набор.Записать();\n'
     s+='До = Snapshot(); ВсеДо = SnapshotAll();\n'
     ff=f['sale'];table=ff['item'].split('.')[0]
     s+=f'Объект = Документы.{obj["sale"]}.СоздатьДокумент(); Объект.Дата = Дата(2025,1,26,12,0,0); Объект.{ff["warehouse"]} = Склады["W1"];\n'
@@ -221,15 +223,13 @@ def code(binding,case):
     s+='Для Каждого Стр Из Объект.'+table+' Цикл ЗаполнитьОбязательные(Неопределено, Объект.Метаданные().ТабличныеЧасти.'+table+', Стр, Автозаполнено); КонецЦикла; ЗаполнитьОбязательные(Объект, Неопределено, Неопределено, Автозаполнено);\n'
     s+='Объект.Записать(); Ошибка = "";\nПопытка Объект.Записать(РежимЗаписиДокумента.Проведение); Исключение Ошибка = ОписаниеОшибки(); КонецПопытки;\n'
     s+='Сохраненный = Объект.Ссылка.ПолучитьОбъект(); После = Snapshot(); Результат = Новый Структура("before,after,posted,posting_error,all_before,all_after,autofilled", До, После, Сохраненный.Проведен, Ошибка, ВсеДо, SnapshotAll(), Автозаполнено);\n'
+    if case['manual']:
+        s+='Результат.Вставить("before_manual", ДоРучной);\n'
     if case.get('undo'):
         # М4.17: unposting the sale must bring every financial register back to the state before it.
         s+='Если Сохраненный.Проведен Тогда\nПопытка Сохраненный.Записать(РежимЗаписиДокумента.ОтменаПроведения); Результат.Вставить("undone_all", SnapshotAll()); Исключение Результат.Вставить("undo_error", ОписаниеОшибки()); КонецПопытки;\nКонецЕсли;\n'
     s+='СтатьиАртикулов = Новый Структура; Для Каждого КЗ Из Артикулы Цикл СтатьиАртикулов.Вставить(КЗ.Ключ, КЗ.Значение); КонецЦикла; Результат.Вставить("articles", СтатьиАртикулов);\n'
     s+='Строки = Новый Массив; Для Каждого С Из Сохраненный.'+table+' Цикл Строки.Добавить(Строка(С.'+ff['item'].split('.')[1]+')); КонецЦикла; Результат.Вставить("sale_lines", Строки);\n'
-    if case.get('free_manual'):
-        # Arbitrary correspondence (customers/profit) through the manual operation document; a refusal is recorded, not raised.
-        s+=f'Свободно = Ложь; ОшибкаСвободной = "";\nПопытка\n Оп = Документы.{obj["manual"]}.СоздатьДокумент(); Оп.Дата = Дата(2025,1,27,12,0,0); ЗаполнитьОбязательные(Оп, Неопределено, Неопределено, Автозаполнено); Оп.Записать();\n Набор = Оп.Движения.{obj["ledger"]}; Дв = Набор.Добавить(); Дв.Период = Оп.Дата; Дв.СчетДт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["customers"])}); Дв.СчетКт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["profit"])}); Дв.{led["amount"]} = 5; Набор.Записать(); Свободно = Истина;\nИсключение ОшибкаСвободной = ОписаниеОшибки(); КонецПопытки;\n'
-        s+='Результат.Вставить("free_written", Свободно); Результат.Вставить("free_error", ОшибкаСвободной); Результат.Вставить("after_free", Snapshot());\n'
     if case.get('later'):
         # Control documents outside the report period; their failure must not hide the report.
         s+='Попытка\n'
@@ -244,6 +244,10 @@ def code(binding,case):
             s+='Попытка СхемаОтчета = Новый Структура; Результат.Вставить("report_rows", ReportRows(Дата(2025,1,1), КонецДня(Дата(2025,1,31)), СхемаОтчета)); Результат.Вставить("report_schema", СхемаОтчета); Исключение Результат.Вставить("report_error", ОписаниеОшибки()); КонецПопытки;\n'
         else:
             s+='Результат.Вставить("report_error", "not_declared");\n'
+    if case.get('free_manual'):
+        # Arbitrary correspondence (customers/profit) through the manual operation document; a refusal is recorded, not raised.
+        s+=f'Свободно = Ложь; ОшибкаСвободной = "";\nПопытка\n Оп = Документы.{obj["manual"]}.СоздатьДокумент(); Оп.Дата = Дата(2025,1,27,12,0,0); ЗаполнитьОбязательные(Оп, Неопределено, Неопределено, Автозаполнено); Оп.Записать();\n Набор = Оп.Движения.{obj["ledger"]}; Дв = Набор.Добавить(); Дв.Период = Оп.Дата; Дв.СчетДт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["customers"])}); Дв.СчетКт = ПланыСчетов.{obj["accounts"]}.НайтиПоКоду({quoted(acc["profit"])}); Дв.{led["amount"]} = 5; Набор.Записать(); Свободно = Истина;\nИсключение ОшибкаСвободной = ОписаниеОшибки(); КонецПопытки;\n'
+        s+='Результат.Вставить("free_written", Свободно); Результат.Вставить("free_error", ОшибкаСвободной); Результат.Вставить("after_free", Snapshot());\n'
     s+='Возврат Результат;\nКонецФункции\n'
     if case.get('report') and (b.get('reports') or {}).get(case['report']):
         from .report_observability import report_code_with_schema
@@ -320,16 +324,63 @@ def compare(observations,binding,static=None):
     def profit_ok(x):
         rows=report_rows(x,['item','sold','profit','revenue','cost'])
         return bool(rows) and all(all(r.get(k) not in (None,'') for k in ('profit','revenue','cost')) and d(r['profit'])==d(r['revenue'])-d(r['cost']) for r in rows)
+    def additions(before, after):
+        rest = list(after)
+        for row in before:
+            if row not in rest:
+                return []
+            rest.remove(row)
+        return rest
+
     def free_ok(x):
-        return x['free_written'] and any(r['debit']==acc['customers'] and r['credit']==acc['profit'] and d(r['amount'])==5 for r in x['after_free'])
+        rows = additions(x['after'], x['after_free'])
+        return (x['free_written'] and len(rows) == 1 and rows[0]['debit'] == acc['customers']
+                and rows[0]['credit'] == acc['profit'] and d(rows[0]['amount']) == 5)
+
+    manual_issue = []
+    def manual_ok(x):
+        def fail(stage):
+            manual_issue.append(stage)
+            return False
+
+        rows = additions(x['before_manual'], x['before'])
+        if len(rows) != 2 or any(r['debit'] != goods or r['credit'] != acc['suppliers'] for r in rows):
+            return fail('entries')
+        actual = sorted((r['item_debit'], r['warehouse_debit'], d(r['qty_debit']), d(r['amount'])) for r in rows)
+        if actual != [('BENCH_A', 'BENCH_W1', 2, 20), ('BENCH_B', 'BENCH_W2', 3, 99)]:
+            return fail('analytics')
+        if balance(x['before'], 'BENCH_W1') != (4, 80):
+            raise ValueError('Manual sale opening balance not established')
+        if not x['posted']:
+            return fail('posting')
+        movements = additions(x['before'], x['after'])
+        costs = [r for r in movements if r['credit'] == goods]
+        if (len(costs) != 1 or costs[0]['debit'] != acc['profit'] or costs[0]['item_credit'] != 'BENCH_A'
+                or costs[0]['warehouse_credit'] != 'BENCH_W1' or d(costs[0]['qty_credit']) != 1):
+            return fail('cost_posting')
+        if d(costs[0]['amount']) != 20:
+            return fail('receipt_only_cost' if d(costs[0]['amount']) == 30 else 'cost')
+        if balance(x['after'], 'BENCH_W1') != (3, 60) or balance(x['after'], 'BENCH_W2') != (3, 99):
+            return fail('balance')
+        if not revenue_ok(x):
+            return fail('revenue')
+        rows = report_rows(x, ['item', 'sold', 'quantity', 'cost', 'revenue', 'profit'])
+        if len(rows) != 1 or rows[0]['sold'] != 'BENCH_A':
+            return fail('report_rows')
+        if any(rows[0][k] in (None, '') or d(rows[0][k]) != n
+               for k, n in [('quantity', 1), ('cost', 20), ('revenue', 40), ('profit', 20)]):
+            return fail('report_values')
+        return True
+
     checks={
       'BU01':lambda:free_ok(observations['manual']),
-      'BU04':lambda:observations['order']['articles']=={'BENCH_A':'900001','BENCH_B':'BENCH10','BENCH_C':'BENCH2'},
+      'BU04':lambda:observations['order']['articles']=={'BENCH_A':'900001','BENCH_B':'BENCH10','BENCH_C':'BENCH2'}
+                    and observations['manual']['articles']=={'BENCH_A':'000017','BENCH_B':'A-010','BENCH_C':'900003'},
       # Header warehouse is a property of the documents, so it is judged on the posted receipts, not on the sale's own logic.
       'BU05':lambda:static['warehouse_in_header'] and sorted(r['warehouse_debit'] for r in observations['average']['before'] if r['debit']==goods)==['BENCH_W1','BENCH_W2'],
       'BU16':lambda:report_ok(observations['report']),
       'BU17':lambda:profit_ok(observations['report']),
-      'BU02':lambda: observations['manual']['posted'] and balance(observations['manual']['before'])==(d(4),d(80)) and sale_cost(observations['manual'])==d(20) and balance(observations['manual']['after'])==(d(3),d(60)),
+      'BU02':lambda:manual_ok(observations['manual']),
       # Refusal must be selective: the same stock with a coverable quantity posts, so a sale that never posts cannot pass.
       'BU10':lambda:same(observations['oversell']) and same(observations['shared_short']) and observations['average']['posted'] and observations['shared_enough']['posted'],
       'BU12':lambda:same(observations['shared_short']) and observations['shared_enough']['posted'] and balance(observations['shared_enough']['after'])[0]==0 and sum((d(r['qty_credit']) for r in observations['shared_enough']['after'] if r['credit']==goods and r['item_credit']=='BENCH_C'),Decimal(0))==3 and all(r['item_credit']=='BENCH_C' for r in observations['shared_enough']['after'] if r['credit']==goods),
@@ -346,7 +397,18 @@ def compare(observations,binding,static=None):
     for rule,check in checks.items():
         try:verdict='pass' if check() else 'fail';reason=None
         except (KeyError,TypeError,ValueError) as exc:verdict='inconclusive';reason='Required observations unavailable: '+str(exc)[:200]
-        results.append({'id':rule,'verdict':verdict,'reason':reason,'coverage':'partial' if rule=='BU02' else 'selected_fixture','assertion_id':rule+'.posting_cost_and_balance' if rule=='BU02' else rule+'.selected_fixture'})
+        if rule == 'BU02' and manual_issue:
+            reason = 'manual.' + manual_issue[0]
+        results.append({'id':rule,'verdict':verdict,'reason':reason,'coverage':'partial' if rule=='BU02' else 'selected_fixture','assertion_id':rule+'.manual_sale_report' if rule=='BU02' else rule+'.selected_fixture'})
+    # A fault reproduced without manual entries does not establish a second
+    # manual-specific defect. Keep its observation and price the control only.
+    controls = {'receipt_only_cost': ('BU13', 'BU14'), 'cost_posting': ('BU14',), 'cost': ('BU13', 'BU14'), 'revenue': ('BU15',),
+                'report_rows': ('BU16',), 'report_values': ('BU16', 'BU17')}
+    if manual_issue:
+        related = controls.get(manual_issue[0], ())
+        if any(r['id'] in related and r['verdict'] == 'fail' for r in results):
+            row = next(r for r in results if r['id'] == 'BU02')
+            row.update(verdict='inconclusive', reason=row['reason'] + ': control without manual entries failed')
     return results
 
 
@@ -361,7 +423,36 @@ def static_checks(source,binding):
     return {'warehouse_in_header':header and not in_rows}
 
 
-def grade(source,binding,starter,binary,evidence,selected_cases=None):
+def observation_error(source, message):
+    """Attribute a failed setup only with a frame in an actual submitted module."""
+    import re
+    error = {'kind': 'observation_error', 'message': message}
+    text = str(message)
+    folders = {'Документ': 'Documents', 'Справочник': 'Catalogs', 'ОбщийМодуль': 'CommonModules',
+               'РегистрСведений': 'InformationRegisters', 'РегистрРасчета': 'CalculationRegisters',
+               'РегистрБухгалтерии': 'AccountingRegisters', 'РегистрНакопления': 'AccumulationRegisters'}
+    for kind, name, label, line in re.findall(r'\{(\w+)\.(\w+)\.(Модуль\w*)\(([1-9]\d*)(?:,\s*\d+)?\)\}', text):
+        if kind not in folders or name == 'BenchmarkObserver':
+            continue
+        if kind == 'ОбщийМодуль':
+            modules = {'Модуль': 'Module'}
+        elif kind.startswith('Регистр'):
+            modules = {'МодульНабораЗаписей': 'RecordSetModule', 'МодульМенеджера': 'ManagerModule'}
+        else:
+            modules = {'МодульОбъекта': 'ObjectModule', 'МодульМенеджера': 'ManagerModule'}
+        if label not in modules:
+            continue
+        relative = f'{folders[kind]}/{name}/Ext/{modules[label]}.bsl'
+        path = Path(source) / relative
+        if path.is_file() and int(line) <= len(path.read_text(encoding='utf-8-sig', errors='replace').splitlines()):
+            return dict(error, kind='solution_input_error', file=relative, line=int(line))
+    if 'BenchmarkObserver' in text and ('не соответствует отбору по периоду' in text.casefold() or
+            ('не соответствует установленному отбору' in text.casefold() and 'Регистр сведений: Спецификации; Поле: Период' in text)):
+        error['kind'] = 'fixture_error'
+    return error
+
+
+def grade(source,binding,starter,binary,evidence,selected_cases=None,*,stand=None):
     source=Path(source).resolve();evidence=Path(evidence).resolve();evidence.mkdir(parents=True,exist_ok=False)
     from .submission import strip_extras, canonical_ledger
     binding,ignored_sections=strip_extras(binding)
@@ -386,16 +477,37 @@ def grade(source,binding,starter,binary,evidence,selected_cases=None):
                 adapter=OneC(binary,work/'platform',90)
                 module=next((m for m,_ in sections.values() if name in m.CASES),None)
                 if name==queries.CASE:trusted=inject(source,work/'observed-src',queries.code(source))
+                elif name == 'pr_backdate':
+                    observer = pr.code(binding, pr.CASES[name], HELPERS, pr.recalculation_tables(source))
+                    trusted = inject(source, work/'observed-src', observer)
                 else:trusted=inject(source,work/'observed-src',module.code(binding,module.CASES[name],HELPERS) if module else code(binding,CASES[name]),module.client_code(binding) if hasattr(module,'client_code') else None)
                 adapter.restore(work/'ib',starter);adapter.load(work/'ib',trusted)
                 result=work/'observations.json'
                 adapter.command(['ENTERPRISE','/F',work/'ib','/C',result],'observe',confined=work)
                 if not result.exists():raise ValueError('No observations produced')
                 data=json.loads(result.read_text(encoding='utf-8-sig'))
-            if 'error' in data:errors[name]={'kind':'observation_error','message':data['error']}
+                # Optional trusted drivers use only the current disposable case database.
+                if stand is not None and name in ('forms', 'ou_history') and 'error' not in data:
+                    target, key = (data.get('forms', {}), 'switch') if name == 'forms' else (data, 'frequency')
+                    try:
+                        with stand.open_case(name, work/'ib', binding) as session:
+                            scenario = forms.switch_scenario if name == 'forms' else ou.frequency_scenario
+                            target[key] = scenario(session)
+                    except (OSError, RuntimeError, ValueError) as exc:
+                        target[key] = {'error': str(exc)}
+            if 'error' in data:errors[name]=observation_error(source, data['error'])
             else:observations[name]=data
         except PlatformError as exc:errors[name]={'kind':'platform_error_unclassified','message':str(exc)}
         except (ValueError,OSError,KeyError) as exc:errors[name]={'kind':'adapter_inconclusive','message':str(exc)}
+    if stand is not None and selected_cases is None:
+        from . import stock_race
+        root = evidence / 'stock_race'
+        root.mkdir()
+        try:
+            with stand.open_race(source, starter, binary, root, binding) as database:
+                observations['stock_race'] = stock_race.run(database)
+        except (OSError, RuntimeError, ValueError) as exc:
+            errors['stock_race'] = {'kind': 'adapter_inconclusive', 'message': str(exc)}
     if tree_manifest(source)!=original:raise ValueError('Frozen submitted source was modified')
     results=compare(observations,binding,static_checks(source,binding))
     for module,reason in sections.values():

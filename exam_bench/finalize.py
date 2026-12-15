@@ -4,7 +4,7 @@ from .common import digest,write_json
 from .grader import grade,PROFILE
 from .gates import check_all,starter_for
 from .penalties import assess
-from .report import save
+from .report import save, public_observation_errors
 from .telemetry import api_estimate
 
 
@@ -13,13 +13,15 @@ def finalize(run,task,starter_dt,binary,tariff=None):
     start=time.monotonic()
     rules=json.loads((Path(task)/'private'/'rules.json').read_text(encoding='utf-8'))['rules']
     if result['submission']['valid']:
-        binding=json.loads((run/'artifacts'/'binding.json').read_text(encoding='utf-8'))
+        binding=json.loads((run/'artifacts'/'binding.json').read_text(encoding='utf-8-sig'))
         # Mandatory conditions first: starter origin (М1.4), loadability (A11), demo data (A10).
         gates,ticket_verdict,may_grade=check_all(run/'artifacts'/'src',binding,starter_dt,binary,run/'gates')
         result['gates']=gates
         if may_grade:
             g=grade(run/'artifacts'/'src',binding,starter_dt,binary,run/'grade')
             result['grade']={'scope':'technical_partial','whole_ticket':'not_evaluated','status':g['status'],'rules':g['rules'],'profile':PROFILE['id'],'profile_sha256':digest(Path(__file__).parent/'grader.py'),'evidence_ref':'grade/grade.json'}
+            if g.get('errors'):
+                result['grade']['observation_errors'] = public_observation_errors(g['errors'])
             # Official penalties proved so far and the score they imply (owner policy, minimum penalty).
             task_root=Path(task)
             result['assessment']=assess(g['rules'],run/'artifacts'/'src',binding,json.loads((task_root/'checks.json').read_text(encoding='utf-8'))['requirements'],

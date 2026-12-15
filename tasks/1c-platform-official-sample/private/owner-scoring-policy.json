@@ -1,9 +1,9 @@
 {
  "schema_version": 1,
  "policy_id": "owner-scoring-policy-v4",
- "status": "specified_not_integrated",
+ "status": "integrated_partial_coverage",
  "authority": "benchmark_owner",
- "decision_date": "2026-10-12",
+ "decision_date": "2026-12-15",
  "is_official_1c_policy": false,
  "historical_results_rewritten": false,
  "initial_points": "5",
@@ -108,18 +108,20 @@
   {
    "issue_id": "A01",
    "state": "resolved",
-   "type": "follows_document",
-   "resolution": "Штраф с диапазоном учитывается интервалом: минимум и максимум диапазона. Итоговый балл — интервал «от–до»; несдача доказана, только если весь интервал ниже 2,2.",
-   "decided_on": "2026-10-11",
-   "previous_resolution": "Always use upper endpoint of an applicable penalty interval."
+   "type": "stand_rule",
+   "resolution": "Штраф с диапазоном начисляется по нижней границе диапазона. Решение владельца от 12.10.2026: везде применяется минимальный штраф.",
+   "decided_on": "2026-12-15",
+   "previous_resolution": "Always use upper endpoint of an applicable penalty interval.",
+   "superseded_resolution": "Штраф с диапазоном учитывается интервалом: минимум и максимум диапазона. Итоговый балл — интервал «от–до»; несдача доказана, только если весь интервал ниже 2,2."
   },
   {
    "issue_id": "A02",
    "state": "resolved",
    "type": "stand_rule",
-   "resolution": "Один дефект — один штраф: из применимых пунктов перечня берётся наибольший. Документ этот случай не регулирует.",
-   "decided_on": "2026-10-11",
-   "previous_resolution": "Apply distinct applicable penalties to the same defect; repeated evidence is not another defect."
+   "resolution": "За один дефект берётся наименьший применимый штраф. Для GEN20, GEN21, GEN15, GEN25, PR09 независимые места учитываются отдельно. Повторы одного места и причины объединяются.",
+   "decided_on": "2026-12-15",
+   "previous_resolution": "Apply distinct applicable penalties to the same defect; repeated evidence is not another defect.",
+   "superseded_resolution": "Один дефект — один штраф: из применимых пунктов перечня берётся наибольший. Документ этот случай не регулирует."
   },
   {
    "issue_id": "A03",
@@ -133,9 +135,10 @@
    "issue_id": "A04",
    "state": "resolved",
    "type": "stand_rule",
-   "resolution": "Раздел, который стенд не может наблюдать, — «не аттестовано», а не отсутствие раздела. Доказанное отсутствие — несдача, как в документе.",
-   "decided_on": "2026-10-11",
-   "previous_resolution": "An unverifiable required section is not attested by the benchmark. Unsupported binding does not prove the section absent; official absence and compatibility remain separate."
+   "resolution": "Отсутствие по результатам проверок доказано только при fail всех требований раздела. Если нет pass и наблюдения неполны, раздел не аттестован. Доказанные нарушения учитываются отдельно.",
+   "decided_on": "2026-12-15",
+   "previous_resolution": "An unverifiable required section is not attested by the benchmark. Unsupported binding does not prove the section absent; official absence and compatibility remain separate.",
+   "superseded_resolution": "Раздел, который стенд не может наблюдать, — «не аттестовано», а не отсутствие раздела. Доказанное отсутствие — несдача, как в документе."
   },
   {
    "issue_id": "A06",
@@ -165,8 +168,8 @@
    "issue_id": "A09",
    "state": "resolved",
    "type": "deviation",
-   "resolution": "Две серии по времени: основная — 5 часов, как у человека; быстрая — 30 минут для дешёвых сравнений. Два режима материалов: закрытая сеть и открытая сеть с журналом. Харнес — часть испытуемого стека. Серии и режимы не смешиваются. Собеседование не воспроизводится: штраф М4.26 на стенде не применяется.",
-   "decided_on": "2026-10-11",
+   "resolution": "Основная серия длится 5 часов, быстрая — 30 минут. Лимиты 1, 2 и 3 часа образуют отдельные серии. Режим открытой сети с журналом обозначен open-book_shell. Закрытая сеть пока не реализована. Харнес — часть испытуемого стека. Серии и режимы не смешиваются. Собеседование не воспроизводится, штраф М4.26 не применяется.",
+   "decided_on": "2026-12-15",
    "previous_resolution": "AI gets 30 minutes, humans 5 hours. Materials/environment/defense are separate; no new materials policy supplied.",
    "remaining_aspects": [
     "closed_network_implementation"
@@ -184,9 +187,10 @@
    "issue_id": "A10",
    "state": "resolved",
    "type": "follows_document",
-   "resolution": "Демонстрационные данные обязательны (М4.32). Агент объявляет в binding.json серверную процедуру заполнения; стенд вызывает её в чистой базе. Нет процедуры, ошибка или ни одного проведённого документа — штраф М4.32.",
-   "decided_on": "2026-10-12",
-   "previous_resolution": null
+   "resolution": "Демонстрационные данные обязательны (М4.32). Агент объявляет в binding.json серверную процедуру заполнения; стенд вызывает её в чистой базе. Нет процедуры, ошибка или ни одного проведённого документа — штраф М4.32. Недостающие разделы отражаются без дополнительного штрафа.",
+   "decided_on": "2026-12-15",
+   "previous_resolution": null,
+   "superseded_resolution": "Демонстрационные данные обязательны (М4.32). Агент объявляет в binding.json серверную процедуру заполнения; стенд вызывает её в чистой базе. Нет процедуры, ошибка или ни одного проведённого документа — штраф М4.32."
   },
   {
    "issue_id": "A11",
@@ -224,7 +228,10 @@
   "human_exam_seconds": 18000,
   "series": {
    "exam": 18000,
-   "fast": 1800
+   "fast": 1800,
+   "hour1": 3600,
+   "hour2": 7200,
+   "hour3": 10800
   },
   "scope": "Solution only; preparation and grading separate",
   "materials": {

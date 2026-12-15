@@ -85,11 +85,11 @@ IDENT = r'[A-Za-zА-Яа-яЁё_][\wЁё]*'
 
 def loop_depth(code):
     """Loops opened and not closed in a code fragment."""
-    return len(re.findall(r'(?<![\wЁё])Цикл(?![\wЁё])', code)) - len(re.findall(r'(?<![\wЁё])КонецЦикла(?![\wЁё])', code))
+    return len(re.findall(r'(?<![\wЁё])Цикл(?![\wЁё])', code, re.I)) - len(re.findall(r'(?<![\wЁё])КонецЦикла(?![\wЁё])', code, re.I))
 
 
 def unloaded_once(src):
-    """[(file, line, variable)]: a query result unloaded to a value table that is then only walked once.
+    """[(file, line, variable, column)]: a query result unloaded to a table walked once.
 
     The variable takes «….Выполнить().Выгрузить()» and its only later use is «Для Каждого … Из <variable> Цикл» not
     nested in a loop opened after the unloading: Выбрать() would walk the result without the intermediate table. A
@@ -102,13 +102,28 @@ def unloaded_once(src):
         code = lex(path.read_text(encoding='utf-8-sig', errors='replace'))[0]
         for method in re.finditer(r'(?:Процедура|Функция)\s+' + IDENT + r'\s*\(.*?(?:КонецПроцедуры|КонецФункции)', code, re.S | re.I):
             body = method.group(0)
-            for m in re.finditer(r'(' + IDENT + r')\s*=\s*[^;]*?\.Выполнить\(\s*\)\s*\.Выгрузить\(\s*\)\s*;', body):
+            unload = r'(?<![\w.])(' + IDENT + r')\s*=\s*[^;]*?\.Выполнить\(\s*\)\s*\.Выгрузить\(\s*\)\s*;'
+            for m in re.finditer(unload, body, re.I):
                 rest = body[m.end():]
-                uses = list(re.finditer(r'(?<![\wЁё.])' + re.escape(m.group(1)) + r'(?![\wЁё])', rest))
+                variable = r'(?<![\w.])' + re.escape(m.group(1)) + r'(?!\w)'
+                # Another straight-line assignment starts a new value lifetime.
+                # Do not assume a write on a branch overwrites the first table.
+                for nxt in re.finditer(unload, rest, re.I):
+                    if nxt[1].casefold() != m[1].casefold():
+                        continue
+                    prior = rest[:nxt.start()]
+                    if (prior.rstrip().endswith(';') and loop_depth(prior) == 0
+                            and not re.search(r'\b(?:Если|Иначе|КонецЕсли|Попытка|Исключение|Перейти)\b', prior, re.I)
+                            and not re.search(variable, rest[nxt.end(1):nxt.end()], re.I)):
+                        rest = prior
+                    break
+                uses = list(re.finditer(variable, rest, re.I))
                 walks = [u for u in uses if re.search(r'Для\s+Каждого\s+' + IDENT + r'\s+Из\s*$', rest[:u.start()], re.I)
-                         and re.match(r'\s*Цикл(?![\wЁё])', rest[u.end():]) and loop_depth(rest[:u.start()]) == 0]
+                         and re.match(r'\s*Цикл(?![\wЁё])', rest[u.end():], re.I) and loop_depth(rest[:u.start()]) == 0]
                 if len(uses) == len(walks) == 1:
-                    out.append((path.relative_to(src).as_posix(), code.count('\n', 0, method.start() + m.start()) + 1, m.group(1)))
+                    offset = method.start() + m.start()
+                    out.append((path.relative_to(src).as_posix(), code.count('\n', 0, offset) + 1,
+                                m[1], offset - code.rfind('\n', 0, offset)))
     return out
 
 
@@ -146,7 +161,7 @@ def string_aliases(strings):
 
 
 def scan(src, binding):
-    """{sign: [(file, line, text)]} for the scanned signs."""
+    """Return (file, line, text) signs, with a fourth location key for independent loop reads and virtual tables."""
     src = Path(src)
     demo = ((binding.get('demo_data') or {}).get('procedure') or '').split('.')
     exclude = {demo[1]} if len(demo) > 2 else set()
@@ -196,12 +211,13 @@ def scan(src, binding):
                         for pattern in (r'\+\s*' + field, r'(?<![\wЁё.])' + field + r'\s*\+', r'(?:Сообщить|СообщитьПользователю|Строка|СтрШаблон)\s*\([^;]*?(?<![\wЁё.])' + field,
                                         r'\.Параметры\.' + IDENT + r'\s*=\s*' + field):
                             # A message on a branch that leaves the loop («…; Возврат;») runs once, not on every pass.
-                            found += [m.start() for m in re.finditer(pattern, segment) if m.group(1) in named
+                            found += [m.start(1) for m in re.finditer(pattern, segment) if m.group(1) in named
                                       and not re.match(r'(?:(?!КонецЕсли|КонецЦикла|ИначеЕсли|Иначе(?![\wЁё])).)*?(?<![\wЁё])(?:Возврат|Прервать|ВызватьИсключение)(?![\wЁё])', segment[m.end():], re.S)
                                       and not re.search(r'(?<![\wЁё])ВызватьИсключение(?![\wЁё])[^;]*$', segment[:m.start()], re.I)]
                 for start in sorted(set(found)):
                     no = flat.count('\n', 0, cursor + start) + 1
-                    signs['loop_reads'].append((rel, no, source_lines[no - 1].strip()[:160]))
+                    column = cursor + start - flat.rfind('\n', 0, cursor + start)
+                    signs['loop_reads'].append((rel, no, source_lines[no - 1].strip()[:160], column))
             word = token.group(1)
             if word == 'цикл':
                 head = flat[max(flat.rfind(';', 0, token.start()), flat.rfind('\n', 0, token.start()) - 400, 0):token.start()]
@@ -215,7 +231,7 @@ def scan(src, binding):
                 stack = []
             cursor = token.end()
         external = external_connection_only(path)
-        for literal, line in strings:
+        for ordinal, (literal, line) in enumerate(strings):
             # Reading the records of the document being posted (… ГДЕ Т.Регистратор = &…) is how they are calculated, not a base.
             own_records = re.search(r'\.Регистратор\s*=\s*&', literal)
             for reg in ([] if own_records else results):
@@ -230,7 +246,7 @@ def scan(src, binding):
                     end += 1
                 arguments = literal[m.end():end-1]
                 if depth == 0 and not arguments.replace(',', '').strip():
-                    signs['empty_virtual_parameters'].append((rel, line + literal.count('\n', 0, m.start()), literal[m.start():end][:120]))
+                    signs['empty_virtual_parameters'].append((rel, line + literal.count('\n', 0, m.start()), literal[m.start():end][:120], (ordinal, m.start())))
             for m in re.finditer(r'(РегистрНакопления|РегистрБухгалтерии|РегистрСведений)\.(\w+)\.' + VIRTUAL + r'\s*\(', literal):
                 depth_, j = 1, m.end()
                 while j < len(literal) and depth_:
@@ -246,7 +262,7 @@ def scan(src, binding):
                 dims = dimensions(src, m.group(1), m.group(2))
                 used = {f for f in re.findall(r'\b' + alias.group(1) + r'\.(\w+)', clause) if f in dims}
                 if used:
-                    signs['where_on_dimension'].append((rel, line + literal.count('\n', 0, m.start()), '%s.%s.%s: ГДЕ по %s' % (m.group(1), m.group(2), m.group(3), ', '.join(sorted(used)))))
+                    signs['where_on_dimension'].append((rel, line + literal.count('\n', 0, m.start()), '%s.%s.%s: ГДЕ по %s' % (m.group(1), m.group(2), m.group(3), ', '.join(sorted(used))), (ordinal, m.start())))
             # A lock space name is also a string. Only a query source proves a table read.
             if schedule and re.search(r'\b(?:ВЫБРАТЬ|SELECT)\b|^\s*(?:ИЗ|FROM|СОЕДИНЕНИЕ|JOIN)\b', literal, re.I):
                 source = schedule_source.search(lex(literal)[0])

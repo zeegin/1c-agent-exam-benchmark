@@ -10,6 +10,7 @@ import re
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
+from .codescan import lex
 from .ou import IDENT, literal, manager, q, register_write, document_code, split
 
 OBJECTS = {'employees': 'Catalog', 'departments': 'Catalog', 'schedules': 'InformationRegister', 'rates': 'InformationRegister',
@@ -144,7 +145,7 @@ RULES = {'PR01': 'monthly accrual by the deviation method: a trip reduces the mo
          'PR08': 'percent from the scale entered by the user', 'PR09': 'seniority counted before the start of accounting',
          'PR10': 'no tariff and no bonus during a trip', 'PR11': 'trip days by the schedule of the sending department',
          'PR12': 'daily rate: accruals / worked days of the three previous months', 'PR13': 'trip entered back-dated',
-         'PR14': 'no recalculation objects found (Q09: signs only)', 'PR15': 'accruals entered by the accrual document, one or several kinds per document',
+         'PR14': 'recalculation records around postings in the late-trip scenario (A08)', 'PR15': 'accruals entered by the accrual document, one or several kinds per document',
          'PR16': 'tariff row crossing a month is refused', 'PR17': 'trip may cross months', 'PR18': 'one document with rows of different periods',
          'PR19': 'bonus report for one calendar month'}
 
@@ -263,7 +264,49 @@ def report_seniority_range(start, period, unit):
             upper.to_integral_value(rounding='ROUND_CEILING'))
 
 
-def code(binding, case, helpers):
+def recalculation_tables(src):
+    """Only exported table identifiers, never arbitrary query text from bindings."""
+    return sorted(f'{p.parents[1].name}.{p.stem}'
+                  for p in Path(src).glob('CalculationRegisters/*/Recalculations/*.xml')
+                  if IDENT.fullmatch(p.parents[1].name) and IDENT.fullmatch(p.stem))
+
+
+def recalculation_probe(tables):
+    body = '''Функция СнимокПерерасчетов(ДокументыПробы)
+ Результат = Новый Массив;
+'''
+    for table in tables:
+        if not re.fullmatch(r'\w+\.\w+', table):
+            raise ValueError('Invalid recalculation table')
+        body += f''' Попытка
+  Запрос = Новый Запрос("ВЫБРАТЬ КОЛИЧЕСТВО(*) КАК Всего ИЗ РегистрРасчета.{table} КАК Т ГДЕ Т.ОбъектПерерасчета В (&Ссылки)");
+  Запрос.УстановитьПараметр("Ссылки", ДокументыПробы);
+  Выборка = Запрос.Выполнить().Выбрать(); Выборка.Следующий();
+  Результат.Добавить(Выборка.Всего);
+ Исключение
+  Результат.Добавить(Неопределено);
+ КонецПопытки;
+'''
+    return body + ' Возврат Результат;\nКонецФункции\n'
+
+
+def recalculation_use(observations, tables):
+    """A new task for a document in this fresh database proves operative use (A08)."""
+    case = observations.get('pr_backdate') or {}
+    posted = case.get('posted') or {}
+    labels = {step[1] for step in CASES['pr_backdate']['steps'] if step[0] == 'doc'}
+    for row in (case.get('snapshots') or {}).get('recalculations') or []:
+        if not isinstance(row, dict):
+            continue
+        table, step = row.get('table'), row.get('step')
+        before, after = row.get('before'), row.get('after')
+        if (table in tables and isinstance(step, str) and step in labels and posted.get(step) is True
+                and type(before) is int and type(after) is int and 0 <= before < after):
+            return row
+    return None
+
+
+def code(binding, case, helpers, tables=()):
     pr = binding['pr']
     obj, f = pr['objects'], pr['fields']
     s = 'Функция Run() Экспорт\nАвтозаполнено = Новый Массив; Подр = Новый Соответствие; Сотр = Новый Соответствие;\n'
@@ -303,9 +346,20 @@ def code(binding, case, helpers):
         s += register_write(obj['scale'], bsl_date(ACCOUNTING_START), [(scf['threshold'], str(bound * (12 if pr['scale_unit'] == 'months' else 1))), (scf['percent'], str(pct))])
     s += 'Исключение Ошибки.Вставить("scale", ОписаниеОшибки()); КонецПопытки;\n'
     reports = {}
+    if tables:
+        s += 'ДокументыПробы = Новый Массив; Пробы = Новый Массив; Снимки.Вставить("recalculations", Пробы);\n'
     for step in case['steps']:
         if step[0] == 'doc':
+            if tables:
+                s += 'ДоПерерасчетов = СнимокПерерасчетов(ДокументыПробы);\n'
             s += doc_code(step, pr, obj, f)
+            if tables:
+                s += f'Если Проведено.{step[1]} Тогда ДокументыПробы.Добавить(Док.Ссылка);\n'
+                s += 'ПослеПерерасчетов = СнимокПерерасчетов(ДокументыПробы);\n'
+                for index, table in enumerate(tables):
+                    s += (f'Пробы.Добавить(Новый Структура("table,step,before,after", {q(table)}, '
+                          f'{q(step[1])}, ДоПерерасчетов[{index}], ПослеПерерасчетов[{index}]));\n')
+                s += 'КонецЕсли;\n'
         elif step[0] == 'report':
             report = (binding.get('reports') or {}).get('pr_bonus')
             if not report:
@@ -318,7 +372,7 @@ def code(binding, case, helpers):
     from .report_observability import report_code_with_schema
     for role, report in reports.items():
         s += report_code_with_schema(report, 'Report_' + role)
-    return s + results_code(pr) + helpers
+    return s + (recalculation_probe(tables) if tables else "") + results_code(pr) + helpers
 
 
 def doc_code(step, pr, obj, f):
@@ -372,11 +426,9 @@ def static_signs(src, binding):
     src = Path(src)
     recalc = [p.stem for p in src.glob('CalculationRegisters/*/Recalculations/*.xml')]
     for path in src.rglob('*.bsl'):
-        for line in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
-            code = line.split('//', 1)[0]
-            if re.search(r'\.Перерасчеты\b|\.Recalculations\b|РегистрыРасчета\.\w+\.Перерасчеты', code):
-                recalc.append(path.relative_to(src).as_posix())
-                break
+        code, _ = lex(path.read_text(encoding='utf-8-sig', errors='replace'))
+        if re.search(r'\.\s*(?:Перерасч[её]ты|Recalculations)\b', code, re.I):
+            recalc.append(path.relative_to(src).as_posix())
     periodicity = None
     ref = ((binding.get('pr') or {}).get('objects') or {}).get('rates', '')
     if ref.startswith('InformationRegister.'):
@@ -384,7 +436,7 @@ def static_signs(src, binding):
         if path.is_file():
             m = re.search(r'<InformationRegisterPeriodicity>(\w+)<', path.read_text(encoding='utf-8-sig'))
             periodicity = m.group(1) if m else None
-    return {'recalculation_signs': sorted(set(recalc)), 'rates_periodicity': periodicity}
+    return {'recalculation_tables': recalculation_tables(src), 'recalculation_signs': sorted(set(recalc)), 'rates_periodicity': periodicity}
 
 
 TOLERANCE = Decimal('0.1')
@@ -394,6 +446,14 @@ def compare(observations, binding, static=None):
     """Verdicts for the payroll rules against the reference model; missing observations make a rule inconclusive."""
     static = static or {}
     why = []
+
+    def no_recalculation():
+        tables = static.get('recalculation_tables', [])
+        proof = recalculation_use(observations, tables)
+        if proof:
+            why.append('pr_backdate/%(step)s — %(table)s, записи перерасчёта %(before)d → %(after)d' % proof)
+            return False
+        return None if tables or static.get('recalculation_signs') else True
 
     def got(case, emp, dept, role, m=None):
         o = observations[case]
@@ -550,7 +610,7 @@ def compare(observations, binding, static=None):
         'PR13': lambda: displaced('pr_backdate') & order_independent(),
         # Metadata and textual signs do not prove use on an operative path (A08).
         # Until the observer provides runtime evidence, retain explicit incomplete coverage.
-        'PR14': lambda: None if static.get('recalculation_signs') else True,
+        'PR14': no_recalculation,
         'PR15': lambda: all_posted('pr_tariff') & all_posted('pr_bonus') & same('pr_bonus', 'W1', 'A', 'tariff', feb),
         'PR16': lambda: (observations['pr_tariff']['posted'].get('span') is False or why.append('a tariff row 10.03-03.04 was accepted') or False)
                         & posted('pr_tariff', 'part') & same('pr_tariff', 'E1', 'A', 'tariff', mar),
@@ -577,5 +637,7 @@ def compare(observations, binding, static=None):
         except (KeyError, TypeError, ValueError) as exc:
             verdict, reason = 'inconclusive', 'Required observations unavailable: ' + str(exc)[:200]
         coverage = 'no_violation_found' if rule == 'PR14' and verdict == 'pass' else 'selected_fixture'
+        if rule == 'PR14' and verdict == 'fail':
+            coverage = 'recalculation_records'
         out.append({'id': rule, 'verdict': verdict, 'reason': reason, 'coverage': coverage, 'assertion_id': rule + '.selected_fixture'})
     return out

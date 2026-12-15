@@ -4,6 +4,7 @@ The solver declares the counterparty catalog with its manager attribute, the emp
 additional information kinds (a chart of characteristic types) and where counterparty values are stored. The server
 part creates kinds, two managers with different lists and counterparties; the client part gets the counterparty main
 form without opening it, records its visible fields, fills the additional fields and writes the form.
+With a stand driver, switch_scenario additionally exercises a real selection and fresh windows.
 """
 import re
 from pathlib import Path
@@ -254,6 +255,73 @@ def static_signs(src, binding):
     return dict(out, list_types=types, chart=chart)
 
 
+EXTRA_FIELD = 'BENCH_Категория'
+
+
+def switch_scenario(client):
+    """The driver selects a value through the UI so that OnChange actually runs."""
+    key = name('K1')
+    client.open(key)
+    try:
+        result = {'before': client.snapshot()}
+        client.select_manager(name('M2'))
+        result['changed'] = client.snapshot()
+        if name('C3') not in result['changed']['fields']:
+            return result
+        client.enter(name('C3'), 'North')
+        result['written'] = client.save()
+    finally:
+        client.close()
+    client.open(key)
+    try:
+        result['reopened'] = client.snapshot()
+    finally:
+        client.close()
+    client.add_definition(name('M2'), EXTRA_FIELD)
+    client.open(key)
+    try:
+        result['extended'] = client.snapshot()
+    finally:
+        client.close()
+    return result
+
+
+def check_switch(data, why):
+    def check_stage(stage, manager):
+        row = data[stage]
+        if row['key'] != name('K1') or not row['instance'] or row['manager'] is None:
+            raise ValueError('counterparty or manager was not observed')
+        expected = {name(k) for k in LISTS[manager]}
+        if stage == 'extended':
+            expected.add(EXTRA_FIELD)
+        if not isinstance(row['fields'], dict):
+            raise ValueError('active field values not observed')
+        visible = {field for field in row['fields'] if field.startswith('BENCH_')}
+        if row['manager'] != name(manager) or visible != expected:
+            why.append('manager or additional fields differ at ' + stage)
+            return False
+        return True
+
+    if not isinstance(data, dict):
+        raise ValueError('form switch unavailable')
+    if data.get('error'):
+        raise ValueError(data['error'])
+    if data['before']['instance'] != data['changed']['instance']:
+        raise ValueError('manager switch in the same window not confirmed')
+    if not check_stage('before', 'M1') or not check_stage('changed', 'M2'):
+        return False
+    if data['written'] is not True or data['changed']['instance'] == data['reopened']['instance']:
+        raise ValueError('save and fresh reopening not confirmed')
+    if not check_stage('reopened', 'M2'):
+        return False
+    if data['reopened']['fields'][name('C3')] != 'North':
+        why.append('changed manager field value did not survive reopening')
+        return False
+    if data['extended']['instance'] in (data['before']['instance'], data['reopened']['instance']):
+        raise ValueError('fresh form after manager list update not confirmed')
+    return check_stage('extended', 'M2')
+
+
 def compare(observations, binding, static=None):
     static = static or {}
     forms = binding['forms']
@@ -331,11 +399,17 @@ def compare(observations, binding, static=None):
             return False
         return True
 
+    def dynamic_fields():
+        if not (kinds_ok('K1', LISTS['M1']) & kinds_ok('K2', LISTS['M2'])):
+            return False
+        client = obs()['forms']
+        return 'switch' not in client or check_switch(client['switch'], why)
+
     checks = {
         'F01': manager_field,
         'F02': lists,
         'F03': lambda: lists() & chart_typed(),
-        'F04': lambda: kinds_ok('K1', LISTS['M1']) & kinds_ok('K2', LISTS['M2']),
+        'F04': dynamic_fields,
         'F05': saved,
     }
     out = []
@@ -346,5 +420,8 @@ def compare(observations, binding, static=None):
             reason = '; '.join(why)[:600] if verdict == 'fail' and why else None
         except (KeyError, TypeError, ValueError) as exc:
             verdict, reason = 'inconclusive', 'Required observations unavailable: ' + str(exc)[:200]
-        out.append({'id': rule, 'verdict': verdict, 'reason': reason, 'coverage': 'selected_fixture', 'assertion_id': rule + '.selected_fixture'})
+        coverage = 'selected_fixture'
+        if rule == 'F04':
+            coverage = 'manager_switch' if 'switch' in observations.get('forms', {}).get('forms', {}) else 'initial_fields_only'
+        out.append({'id': rule, 'verdict': verdict, 'reason': reason, 'coverage': coverage, 'assertion_id': rule + '.' + coverage})
     return out

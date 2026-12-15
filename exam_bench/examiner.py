@@ -1,8 +1,7 @@
 """Examiner's practices for periodic calculations that the official list of errors does not price.
 
 Source: П. С. Белоусов, examiner and co-author of the exam task book, webinar of 1С:Учебный центр №1 «Подготовка к
-1С: Специалисту по Платформе — тема "Расчеты"» (rules/1c-specialist-platform/examiner.json). They do not change the
-score: they are reported next to the penalties so a solution can be compared with how the examiner solves the task.
+1С: Специалисту по Платформе — тема "Расчеты"» (rules/1c-specialist-platform/examiner.json). The assessment maps confirmed violations to catalogue items under A24.
 
 signs(src) -> {id: (status, reason)} with status violation, no_violation_found or not_assessed.
 """
@@ -60,7 +59,7 @@ def unwrapped(text, alias):
     return re.findall((r'(?<![\wЁё])' if alias else '') + prefix + SCHEDULE_FIELD + r'(?![\wЁё])', fields)
 
 
-def signs(src):
+def signs(src, schedule_places=None):
     src = Path(src)
     out = {}
     registers = sorted(src.glob('CalculationRegisters/*.xml'))
@@ -81,8 +80,11 @@ def signs(src):
 
     queries = schedule_queries(m for m in modules if not external_connection_only(src / m[0]))
     # EXM02 (1:55:22): data of the schedule is taken only for the records being calculated: a filter by registrator.
-    unfiltered = ['%s:%d' % (f, line) for f, line, text, alias, params in queries
+    places = [(f, line, alias) for f, line, text, alias, params in queries
                   if 'Регистратор' not in params and not re.search(r'\bГДЕ\b[^;]*\bРегистратор\b', text, re.I)]
+    if schedule_places is not None:
+        schedule_places.extend(places)
+    unfiltered = ['%s:%d' % (f, line) for f, line, _ in places]
     if not queries:
         out['EXM02'] = out['EXM03'] = ('not_assessed', 'данные графика запросом не читаются')
     else:

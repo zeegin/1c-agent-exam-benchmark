@@ -15,7 +15,7 @@ from .submission import extra_sections, freeze, validate,UnsupportedBindings
 from .telemetry import normalize,native_session_usage
 from .harness import configure,tool_usage,stop_owned_runtimes,is_unica
 from datetime import datetime, timedelta, timezone
-from .materials import DEFAULT_PROMPT, solver_prompt, verify_delivery_plan
+from .materials import DEFAULT_PROMPT, solver_prompt, verify_delivery_plan, copy_public
 from .mcp_toolkit import NAME as TOOLKIT, URL as TOOLKIT_URL
 from .stdio_harnesses import is_stdio_harness
 
@@ -133,7 +133,7 @@ def prepare(plan, run, starter, task, client, auth_seed, starter_dt=None):
     shutil.copytree(starter,ws/'out/src')
     # No ready tool configuration (v8project.yaml) is placed: worker.json lists every path and version the solver needs
     # to configure its own tools. project_configuration stays for the harness capability probe only.
-    shutil.copytree(task/'public',ws/'task')
+    copy_public(task, ws / 'task', plan)
     runtime=ws/'client-home';runtime.mkdir(mode=0o700)
     # All external integrations are disabled regardless of the user's native defaults.
     config='web_search = "disabled"\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n'

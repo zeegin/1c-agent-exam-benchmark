@@ -52,18 +52,66 @@ class QuerySchemaPenalties(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def assess(self, schema):
+    def assess(self, schema, checked=None, storage=None):
         observations = {'query_texts': {'checked': [{'index': 0, 'error': '', 'schema': schema, 'schema_error': ''}], 'storage': FIXTURE['storage']}}
+        if checked is not None:
+            observations['query_texts']['checked'] = checked
+        if storage is not None:
+            observations['query_texts']['storage'] = storage
         return assess([], self.src, {}, json.loads((TASK / 'checks.json').read_text())['requirements'], None,
                       json.loads((TASK / 'private/official-assessment-mapping.json').read_text()),
                       json.loads((TASK / 'private/owner-scoring-policy.json').read_text()), None, observations)
+
+    def test_incomplete_schemas_and_untrusted_indices_do_not_clear_rules(self):
+        schema = FIXTURE['schemas']['БазаБезОтбора']
+        for checked in [[{'index': 0, 'error': '', 'schema_error': 'unsupported'}],
+                        [{'index': 0, 'error': '', 'schema': [{'operators': []}]}],
+                        [{'index': i, 'error': '', 'schema': schema} for i in (-1, 1)],
+                        [{'index': 0, 'error': '', 'schema': schema}, {'index': 0, 'error': 'bad'}],
+                        [{'index': 0, 'error': 'Таблица не найдена "ВТ"', 'schema': schema}]]:
+            with self.subTest(checked=checked):
+                result = self.assess(None, checked=checked)
+                for pid in ('GEN14', 'GEN15', 'GEN22', 'GEN24', 'GEN28', 'PR09'):
+                    self.assertEqual(result['statuses']['F1C-' + pid]['status'], 'not_assessed')
+                self.assertFalse(any(f['proof_kind'] in ('query_parse', 'query_schema') for f in result['findings']))
+
+    def test_storage_failure_limits_only_dependent_checks(self):
+        result = self.assess(FIXTURE['schemas']['ИтогиПоОсновнойТаблице'], storage=[])
+        self.assertEqual(result['statuses']['F1C-GEN15']['status'], 'not_assessed')
+        self.assertEqual(result['statuses']['F1C-GEN14']['status'], 'violation')
+
+    def test_unknown_virtual_index_and_missing_parameters_are_not_proof(self):
+        from copy import deepcopy
+        schema = deepcopy(FIXTURE['schemas']['БазаБезОтбора'])
+        del schema[0]['operators'][0]['sources'][0]['params']
+        result = self.assess(schema)
+        for pid in ('F1C-PR09', 'F1C-GEN15'):
+            self.assertEqual(result['statuses'][pid]['status'], 'not_assessed')
+
+    def test_calibration_pairs_on_recorded_schemas(self):
+        from exam_bench.calibration_query import schema_pairs
+        pairs = schema_pairs(FIXTURE['schemas'])
+        self.assertEqual(set(pairs), {'GEN14', 'GEN15', 'GEN22', 'GEN24', 'GEN28', 'PR09'})
+        for pid, (control, mutant) in pairs.items():
+            with self.subTest(pid=pid):
+                self.assertEqual(self.assess(control)['statuses']['F1C-' + pid]['status'], 'no_violation_found')
+                self.assertEqual(self.assess(mutant)['statuses']['F1C-' + pid]['status'], 'violation')
+
+    def test_two_independent_operators_reading_the_same_table(self):
+        for name, penalty in [('ИндексБезПервогоИзмерения','F1C-GEN15'),('БазаБезОтбора','F1C-PR09')]:
+            schema=FIXTURE['schemas'][name]
+            with self.subTest(name=name):
+                result=self.assess(schema + schema)
+                charges=[c for c in result['score']['charges'] if c['penalty_id']==penalty]
+                self.assertEqual(len(charges),2)
 
     def test_sign_is_a_finding_with_the_query_place(self):
         result = self.assess(FIXTURE['schemas']['СоединениеВместоПараметра'])
         finding = next(f for f in result['findings'] if f['penalty_id'] == 'F1C-GEN24')
         self.assertEqual(finding['defect_id'], 'query.Documents/Расход/Ext/ObjectModule.bsl:3.РегистрНакопления.ТоварыНаСкладах.Остатки')
         self.assertEqual(finding['proof_kind'], 'query_schema')
-        self.assertEqual(result['statuses']['F1C-GEN15']['status'], 'no_violation_found')
+        # The join is visible but the temporary table's index is not.
+        self.assertEqual(result['statuses']['F1C-GEN15']['status'], 'not_assessed')
 
     def test_two_signs_on_one_outer_joined_table_are_one_defect(self):
         result = self.assess(FIXTURE['schemas']['ПолеБезЕстьNull'])

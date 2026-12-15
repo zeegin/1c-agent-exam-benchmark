@@ -13,6 +13,22 @@ class PlatformError(RuntimeError):
     pass
 
 
+class CommandError(PlatformError):
+    def __init__(self, outcome, log):
+        self.outcome = outcome
+        self.log = log
+        super().__init__(f"{outcome['label']}: {outcome['status']}, exit={outcome['exit_code']}, stopped={outcome['stop_confirmed']}")
+
+    def diagnostic(self):
+        if (not self.outcome['stop_confirmed'] or self.outcome['status'] not in ('client_error', 'completed')
+                or not isinstance(self.outcome['exit_code'], int) or not 0 < self.outcome['exit_code'] < 128):
+            return ''
+        try:
+            return self.log.read_text(encoding='utf-8-sig', errors='replace')
+        except OSError:
+            return ''
+
+
 def platform_argv(args):
     """1C's Windows connection-string parser expects doubled nested quotes.
 
@@ -55,14 +71,18 @@ class OneC:
                 from .isolation import linux_wrapped
                 args=linux_wrapped(args,confined,grading=True)
             env=grading_environment(confined)
-        supervised=supervise(platform_argv(args),self.evidence,env,'',self.timeout,3,stem.with_suffix('.streams'))
+        log.unlink(missing_ok=True)
+        try:
+            supervised=supervise(platform_argv(args),self.evidence,env,'',self.timeout,3,stem.with_suffix('.streams'))
+        except (RuntimeError, OSError) as exc:
+            raise PlatformError(f'{label}: {exc}') from exc
         outcome={'exit_code':supervised['exit_code'] if supervised['status']!='timeout' else None,'status':supervised['status'],'stop_confirmed':supervised['stop_confirmed']}
         if not supervised['stop_confirmed']:outcome['exit_code']=None
         from .runtime import settings
         outcome.update(label=label, argv=args, confined=confined is not None and settings()['isolation'] in ('macos','bubblewrap'), started_at=started_at, elapsed_ms=round((time.monotonic()-start)*1000))
         write_json(stem.with_suffix('.json'), outcome)
         if outcome['exit_code'] != 0:
-            raise PlatformError(f'{label}: platform failed; see {stem.name}.json')
+            raise CommandError(outcome, log)
         return outcome
 
     def create(self, infobase):

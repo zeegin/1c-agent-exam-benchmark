@@ -95,6 +95,14 @@ class ScoringControls(unittest.TestCase):
         self.assertIsNone(result['grade'])
         self.assertIsNone(result['score'])
 
+    def test_evidence_from_competing_items_is_retained_once(self):
+        a = {'defect_id':'x','penalty_id':'F1C-GEN01','evidence':[{'line':1}]}
+        b = dict(a, penalty_id='F1C-GEN11', evidence=[{'line':2}])
+        result = score_bound([a,b,a,dict(a,evidence=[{'line':3}])],self.catalogue,self.policy)
+        self.assertEqual(len(result['charges']),1)
+        self.assertCountEqual(result['charges'][0]['evidence'],[{'line':1},{'line':2},{'line':3}])
+        self.assertEqual(a['evidence'],[{'line':1}])
+
     def test_failure_proven_only_when_best_case_below_threshold(self):
         items = [{'defect_id': str(i), 'penalty_id': 'F1C-GEN05'} for i in range(4)]
         result = score_bound(items, self.catalogue, self.policy)

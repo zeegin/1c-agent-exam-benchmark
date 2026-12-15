@@ -10,6 +10,35 @@ from test_community_results import fixture
 
 
 class ResultRevisions(unittest.TestCase):
+    def test_same_run_cannot_replace_sources_or_frozen_hash(self):
+        from tools.community_results import validated_results
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            fixture(root,'original')
+            first=root/'community/results/original/manifest.json'
+            write(first,dict(json.loads(first.read_text()),frozen_artifacts_sha256='0'*64))
+            new=fixture(root,'revision')
+            write(new/'evaluation.json',{'run_id':'original'})
+            manifest=json.loads((new/'manifest.json').read_text())
+            manifest['run_id']='original'
+            manifest['frozen_artifacts_sha256']='0'*64
+            def refresh():
+                manifest['files']={k:v for k,v in tree_manifest(new).items() if k!='manifest.json'}
+                write(new/'manifest.json',manifest)
+                return validated_results(root)
+            (new/'solution.dt').write_bytes(b'another export')
+            self.assertEqual(len(refresh()),2)
+            manifest['submission_id']='other'
+            with self.assertRaises(ValueError):refresh()
+            manifest['submission_id']='revision'
+            manifest['frozen_artifacts_sha256']='a'*64
+            with self.assertRaises(ValueError):refresh()
+            del manifest['frozen_artifacts_sha256']
+            with self.assertRaises(ValueError):refresh()
+            manifest['frozen_artifacts_sha256']='0'*64
+            (new/'src/Configuration.xml').write_text('changed')
+            with self.assertRaises(ValueError):refresh()
+
     def test_regrades_count_once_and_all_original_artifacts_remain_downloadable(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -22,6 +51,7 @@ class ResultRevisions(unittest.TestCase):
                       'score': None, 'score_upper_bound': bound, 'infrastructure_errors': folder == new})
                 manifest = json.loads((folder / 'manifest.json').read_text())
                 manifest['run_id'] = 'original-run'
+                manifest['frozen_artifacts_sha256'] = '1'*64
                 manifest['files'] = {k: v for k, v in tree_manifest(folder).items() if k != 'manifest.json'}
                 write(folder / 'manifest.json', manifest)
             before = tree_manifest(root / 'community')

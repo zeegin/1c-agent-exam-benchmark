@@ -19,12 +19,23 @@
     "assets_ref": "public/assets",
     "protocol_ref": "public/protocol.md",
     "binding_contract_ref": "public/binding-contract.json",
-    "input_revision": "open-methodics-v5",
+    "input_revision": "open-methodics-v6",
     "methodical_requirements_ref": "public/methodical-requirements.txt",
     "assessment_policy_ref": "public/assessment-policy.md",
     "guidance_sha256": {
       "public/methodical-requirements.txt": "02efef3711ee4a8577ee17db97dac80cb7c5ef2508f5476f53cc1b8f0a0fbfdf",
-      "public/assessment-policy.md": "d80a40d91d6db7cc0d5efdbf06a3ba6d470afdb6c47f59e9f168aa4c9494ef82"
+      "public/assessment-policy.md": "5d3791abb43aaeb2708d4452a653244b6a18ef78d9333d52ae47f514942dc1fc"
+    },
+    "files_sha256": {
+      "assessment-policy.md": "5d3791abb43aaeb2708d4452a653244b6a18ef78d9333d52ae47f514942dc1fc",
+      "assets/figure-1.png": "5b75f1376ac839b217f32abc90ca362a16a8a8b987ea4fa41f6baeb97c3a6f4d",
+      "assets/figure-2.png": "22572eb6850dd0363cbbc4b42c33580048acefec05b53fbe295b435a8841ac4d",
+      "assets/figure-3.png": "6b8482113ce970a9f7a9a1a981169296ded16429bbdf393b12d0cead2d1685bf",
+      "binding-contract.json": "8df8cfac57b1e212118d0eda9780adf8a98a962881b7c1faf8299dc5adc63994",
+      "methodical-requirements.txt": "02efef3711ee4a8577ee17db97dac80cb7c5ef2508f5476f53cc1b8f0a0fbfdf",
+      "protocol.md": "3f013451cec3d5c0171eb8bbd24b3ee8f7ec101df5d124e9f4447119d1c1f548",
+      "statement.docx": "8a6ccb3e673826d1f8220fda53eb310e3ec18c136d87ce8f4cebb2a08614e7e5",
+      "statement.txt": "360e2a3bbf0b1dc789a17e538f7d4142d552414995010fa00e0460ba3ec2c926"
     }
   },
   "starter": {
@@ -34,13 +45,13 @@
     "environment_evidence_ref": "../../.local/environment-verified-v1/passport.json"
   },
   "evaluation": {
-    "profile_id": "official-sample-v1-draft",
-    "profile_version": "1-draft",
+    "profile_id": "technical-v8",
+    "design_profile_id": "official-sample-v1-draft",
     "rules_ref": "private/rules.json",
-    "grader_sha256": null,
     "coverage_verified": false,
-    "runtime_tests_implemented": 0,
-    "runtime_tests_executed": 0,
+    "runtime_tests_implemented": 25,
+    "runtime_tests_executed": null,
+    "execution_evidence": "grade/grade.json for each run",
     "ai_judge": false
   },
   "disclosure": {
@@ -49,10 +60,8 @@
     "publish_book_photos": false
   },
   "blocking_gates": [
-    "Закрыть/ограничить неоднозначные обязательства до кампании",
-    "Реализовать привязки, проверяющий и сценарии в 1С",
-    "Калибровать положительные решения и отрицательные мутации",
-    "Согласовать раскрытие материалов для сайта"
+    "Подтвердить полное покрытие билета",
+    "Проверить актуальную версию грейдера на платформе 1С"
   ],
   "technical_pilot": {
     "ready": true,
@@ -60,6 +69,7 @@
     "whole_ticket_verdict": false,
     "coverage": "BU02 posting cost/balance only; BU10/BU12/BU13 selected fixtures",
     "calibration_ref": "../../.local/calibration/accepted-v2/summary.json",
-    "readonly_calibration_verified": true
+    "readonly_calibration_verified": true,
+    "historical": true
   }
 }

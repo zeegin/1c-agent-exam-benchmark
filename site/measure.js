@@ -136,6 +136,16 @@ function renderSteps(readiness) {
       select.addEventListener('change', () => perform(() => post('api/readiness/select', {[s.select_key || s.id]: select.value})));
       body.append(select);
     }
+    if (s.codex_options?.length) {
+      const label = node('label', 'Версия Codex', 'hint');
+      const select = node('select', null, 'field');
+      select.setAttribute('aria-label', 'Версия Codex');
+      select.append(...s.codex_options.map(o => { const opt = node('option', o.label); opt.value = o.value; return opt; }));
+      select.value = s.codex_selected;
+      select.addEventListener('change', () => perform(() => post('api/readiness/select', {codex: select.value})));
+      label.append(select);
+      body.append(label);
+    }
     if (s.link) {
       const box = node('div', null, 'device');
       const open = node('a', s.link.code ? 'Открыть страницу входа' : 'Открыть ' + s.link.url.replace('https://', ''), 'btn small primary');
@@ -198,7 +208,7 @@ function renderLaunch(readiness, demo) {
   const models = agent?.models || [];
   const modelSignature = agent?.selected + JSON.stringify(models);
   if ($('model').dataset.signature !== modelSignature) {
-    $('model').replaceChildren(...models.map(m => { const o = node('option', m.label + ' · ' + m.id); o.value = m.id; return o; }));
+    $('model').replaceChildren(...models.map(m => { const o = node('option', m.label + ' · ' + m.id + (m.issue ? ' — несовместима' : '')); o.value = m.id; return o; }));
     const remembered = store.get('model-' + agent?.selected);
     $('model').value = models.some(m => m.id === remembered) ? remembered : agent?.default_model;
     $('model').dataset.signature = modelSignature;
@@ -206,6 +216,12 @@ function renderLaunch(readiness, demo) {
   }
   if (!$('hours').dataset.loaded) { $('hours').value = store.get('hours') || '0.5'; $('hours').dataset.loaded = '1'; }
   const running = demo.job && ACTIVE.has(demo.job.phase);
+  const selection = models.find(m => m.id === $('model').value);
+  if (agent?.state === 'ok' && selection?.issue) {
+    agent.state = 'missing';
+    agent.detail = selection.issue;
+    readiness.ready = false;
+  }
   const model = agent ? `${agent.options.find(o => o.value === agent.selected)?.label}, ${$('model').value}` : null;
   $('launch-sub').textContent = 'Агент получает билет и каркас, решает его в отдельной рабочей папке, затем стенд проверяет сдачу.'
     + (model ? ` Агент: ${model}.` : '');
@@ -218,8 +234,10 @@ function renderLaunch(readiness, demo) {
     : readiness.busy ? 'Дождитесь окончания подготовки стенда.'
     : !readiness.ready ? 'Кнопка станет активной, когда все обязательные шаги выше будут отмечены ✓.'
     : 'Используется ваша подписка. Закрытие страницы не прерывает экзамен.';
-  $('start-message').hidden = !launchError;
-  $('start-message').textContent = launchError || '';
+  const notice = launchError || selection?.issue || selection?.warning;
+  $('start-message').className = launchError || selection?.issue ? 'message error' : 'message';
+  $('start-message').hidden = !notice;
+  $('start-message').textContent = notice || '';
   $('ready-message').hidden = !launchError;
   $('ready-message').textContent = launchError || '';
 }
@@ -268,15 +286,20 @@ async function refresh() {
     get('api/demo').catch(() => ({enabled: false})), get('api/results').then(r => r.results).catch(() => []),
     get('api/community').catch(() => null)]);
   demo.community = community;
-  renderSteps(readiness);
   renderLaunch(readiness, demo);
+  renderSteps(readiness);
   renderJob(demo, results, readiness.steps.find(s => s.id === 'github')?.state === 'ok');
 }
 
 $('harness').addEventListener('change', () => store.set('harness', $('harness').value));
 $('harness-versions').addEventListener('click', () => { showOlderHarnesses = !showOlderHarnesses; refresh(); });
 $('hours').addEventListener('change', () => store.set('hours', $('hours').value));
-$('model').addEventListener('change', () => store.set('model-' + $('model').dataset.agent, $('model').value));
+$('model').addEventListener('change', () => {
+  $('start').disabled = true;
+  store.set('model-' + $('model').dataset.agent, $('model').value);
+  launchError = null;
+  refresh();
+});
 $('start').addEventListener('click', () => perform(async () => {
   const limit = $('hours').selectedOptions[0].textContent;
   if (!await ask(`Начать экзамен? Агент будет решать билет до ${limit}, затем стенд проверит решение в 1С. Используется ваша подписка.`, 'Начать экзамен')) return;

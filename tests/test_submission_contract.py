@@ -15,6 +15,27 @@ class ContractTest(unittest.TestCase):
         self.manifest={'task/'+k:v for k,v in tree_manifest(self.p/'task').items()}
     def tearDown(self):self.temp.cleanup()
     def test_valid_surrender(self):self.assertEqual(validate(self.p,self.manifest),self.b)
+    def test_utf8_bom_is_accepted_without_rewriting_frozen_files(self):
+        for name in ('binding.json', 'submission.ready.json'):
+            path=self.p/'out'/name
+            original=path.read_text().encode('utf-8-sig')
+            path.write_bytes(original)
+            self.assertEqual(validate(self.p,self.manifest), self.b)
+            self.assertEqual(path.read_bytes(),original)
+            path.write_bytes(original[:-1])
+            with self.assertRaises(ValueError):validate(self.p,self.manifest)
+            path.write_bytes(original)
+
+    def test_optional_interpretations_bom_and_invalid_json_are_preserved(self):
+        from exam_bench.interpretations import read
+        path = self.p / 'out' / 'interpretations.json'
+        for encoding in ('utf-8', 'utf-8-sig'):
+            for raw, status in [('{"schema_version":1,"items":[]}', 'present'), ('{"items":', 'invalid')]:
+                data = raw.encode(encoding)
+                path.write_bytes(data)
+                self.assertEqual(read(path.parent)['status'], status)
+                self.assertEqual(path.read_bytes(), data)
+
     def test_missing_source(self):
         (self.p/'out'/'src'/'Configuration.xml').unlink()
         with self.assertRaisesRegex(ValueError,'Configuration'):validate(self.p,self.manifest)
@@ -171,3 +192,7 @@ class ContractTest(unittest.TestCase):
         r={'run_id':'test','model':{'requested':'gpt-example','provenance':'requested_only'},'harness':'none','process':{'status':'timeout'},'time':{'solve_ms':1000,'prepare_ms':10,'grade_ms':None},'metrics':{'tokens':{'input':100,'cached_input':70,'output':20,'reasoning_output':10,'total':120,'coverage':'partial'},'agents':{'spawned_total':None},'limitations':['in-flight usage unknown']},'billing':{'channel':'subscription','actual_charge':None,'api_equivalent':None},'submission':{'valid':False,'error':'missing signal'},'grade':{'whole_ticket':'not_evaluated','rules':[]},'comparison_eligible':False}
         self.assertEqual(render(r),render(json.loads(json.dumps(r))))
         self.assertIn('нет данных',render(r));self.assertIn('not_evaluated',render(r))
+        from exam_bench.report import public_observation_errors
+        r['grade']['observation_errors'] = public_observation_errors({'ou_assembly': {'kind': 'solution_input_error'}})
+        self.assertIn('Сценарий `ou_assembly`', render(r))
+        self.assertIn('ошибка в модуле решения', render(r))

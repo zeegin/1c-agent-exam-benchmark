@@ -46,7 +46,8 @@ def extract(src):
                 continue
             where = {'file': path.relative_to(src).as_posix(), 'line': line}
             before, after = code[:start].rstrip(), code[end:].lstrip()
-            if before.endswith('+') or after.startswith('+'):
+            template = re.search(r'\b(?:СтрШаблон|StrTemplate|СтрЗаменить|StrReplace)\s*\($', before, re.I)
+            if template or before.endswith('+') or after.startswith('+'):
                 skipped.append(dict(where, reason='текст запроса собирается из частей, целиком известен только при выполнении'))
             else:
                 found.append(dict(where, text=literal))
@@ -168,13 +169,27 @@ def code(src):
     return '\n'.join(body)
 
 
+def indexed_answers(observation, count):
+    """One unambiguous answer per extracted text. Identical duplicates are harmless."""
+    answers = {}
+    for item in (observation or {}).get('checked') or []:
+        index = item.get('index') if isinstance(item, dict) else None
+        if type(index) is not int or not 0 <= index < count:
+            continue
+        if not isinstance(item.get('error'), str) or answers.get(index, item) != item:
+            answers[index] = None
+        else:
+            answers[index] = item
+    return {i: item for i, item in answers.items() if item is not None}
+
+
 def verdicts(src, observation):
     """Classify parser errors that depend on unavailable table schemas as inconclusive."""
     found, skipped = extract(src)
-    answers = {item['index']: item['error'] for item in (observation or {}).get('checked') or []}
+    answers = indexed_answers(observation, len(found))
     out = []
     for index, query in enumerate(found):
-        error = answers.get(index)
+        error = answers.get(index, {}).get('error')
         status = ('not_observed' if error is None else 'ok' if error == '' else
                   'unresolved_temp_table' if TEMP_TABLE.search(error) else
                   'unresolved_parameter_schema' if MISSING_FIELD.search(error) and PARAMETER_SOURCE.search(query['text']) else 'error')

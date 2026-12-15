@@ -139,18 +139,27 @@ def score_bound(findings, catalogue, policy, whole_catalogue_checked=False):
     entries = {item['id']: item for item in catalogue['items']}
     waived = set(policy['additional_document_types']['waived_penalty_ids'])
     by_defect = {}
+    evidence_by_defect = {}
     for item in findings:
         official = entries[item['penalty_id']]
         if item['penalty_id'] in waived:
             continue
         if official['applicability'] not in ('applicable', 'conditional'):
             raise ValueError('Inapplicable penalty')
-        by_defect.setdefault(item['defect_id'], {})[item['penalty_id']] = item
+        defect = item['defect_id']
+        by_defect.setdefault(defect, {}).setdefault(item['penalty_id'], item)
+        evidence = evidence_by_defect.setdefault(defect, [])
+        for fact in item.get('evidence', []):
+            if fact not in evidence:
+                evidence.append(fact)
     charges = []
     for defect, candidates in by_defect.items():
         best = min(candidates, key=lambda pid: (Decimal(entries[pid]['deduction']['minimum']), pid))
         deduction = entries[best]['deduction']
-        charges.append({**candidates[best], 'points': deduction['minimum'], 'range': [deduction['minimum'], deduction['maximum']],
+        charge = dict(candidates[best])
+        if evidence_by_defect[defect]:
+            charge['evidence'] = evidence_by_defect[defect]
+        charges.append({**charge, 'points': deduction['minimum'], 'range': [deduction['minimum'], deduction['maximum']],
                         'source': entries[best]['source'], 'also_applicable': sorted(set(candidates) - {best})})
     total = sum((Decimal(c['points']) for c in charges), Decimal(0))
     initial = Decimal(policy['initial_points'])

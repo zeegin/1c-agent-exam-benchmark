@@ -55,8 +55,9 @@ const number = value => String(value).replace('.', ',');
 const grades = {unsatisfactory: 'Неудовлетворительно', satisfactory: 'Удовлетворительно', good: 'Хорошо', excellent: 'Отлично'};
 
 export function scoreText(e) {
-  if (e.score != null) return `${number(e.score)} из 5`;
-  return `не выше ${number(Math.max(0, e.score_upper_bound))} из 5`;
+  const numeric = x => (typeof x === 'number' || typeof x === 'string' && x.trim() !== '') && Number.isFinite(Number(x));
+  if (numeric(e.score)) return `${number(e.score)} из 5`;
+  return numeric(e.score_upper_bound) ? `не выше ${number(e.score_upper_bound)} из 5` : '—';
 }
 
 export const gradeText = e => grades[e.grade] || '';

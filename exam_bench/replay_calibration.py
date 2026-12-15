@@ -125,7 +125,7 @@ def stored_platform(observations):
 def replay_run(source_dir, grade_ref, folder, evidence):
     stored = json.loads((source_dir / grade_ref).read_text(encoding='utf-8'))
     observations = {**stored['observations'], **{k: {'error': v.get('message', 'stored error')} for k, v in stored['errors'].items()}}
-    binding = json.loads((source_dir / folder / 'binding.json').read_text(encoding='utf-8'))
+    binding = json.loads((source_dir / folder / 'binding.json').read_text(encoding='utf-8-sig'))
     with stored_platform(observations):
         return grader.grade(source_dir / folder / 'src', binding, None, None, evidence, list(observations)), stored
 
@@ -182,7 +182,7 @@ def replay_calibrate(source_dir, starter_source, starter_dt, binary, root):
         result['positives'].append({'variant': p['variant'], 'repetition': p['repetition'], 'grade_ref': ref,
                                     'passed': g['status'] == 'partial_pass', 'same_observations_as_prior': same})
         if p['variant'] == 'one' and p['repetition'] == 1:
-            baseline = (g, json.loads((source_dir / 'one/binding.json').read_text(encoding='utf-8')))
+            baseline = (g, json.loads((source_dir / 'one/binding.json').read_text(encoding='utf-8-sig')))
     for n in summary['negatives']:
         ref = f"{n['mutation']}/grade/grade.json"
         g, stored = replay_run(source_dir, n['grade_ref'], n['mutation'], root / n['mutation'] / 'grade')

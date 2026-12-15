@@ -91,12 +91,21 @@ class BusinessProcessSigns(unittest.TestCase):
 
 class NotApplicableInTheTicket(unittest.TestCase):
     def test_sample_ticket_charges_no_business_process_penalty(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch('exam_bench.penalties.business_processes') as routes:
             (Path(tmp) / 'Configuration.xml').write_text('<Configuration><DataLockControlMode>Managed</DataLockControlMode></Configuration>')
             result = assess([], tmp, {}, json.loads((TASK / 'checks.json').read_text())['requirements'], None,
                             json.loads((TASK / 'private/official-assessment-mapping.json').read_text()),
                             json.loads((TASK / 'private/owner-scoring-policy.json').read_text()))
             self.assertFalse([f for f in result['findings'] if f['penalty_id'].startswith('F1C-BP')])
+            routes.assert_not_called()
+            applicable = json.loads((TASK / 'private/official-assessment-mapping.json').read_text())
+            next(r for r in applicable['items'] if r['id'] == 'F1C-BP01')['applicability'] = 'applicable'
+            routes.return_value = {'F1C-BP01': ('violation', 'route missing')}
+            other = assess([], tmp, {}, [], None, applicable,
+                           json.loads((TASK / 'private/owner-scoring-policy.json').read_text()))
+            routes.assert_called_once()
+            self.assertEqual(other['statuses']['F1C-BP01']['status'], 'violation')
 
 
 if __name__ == '__main__':

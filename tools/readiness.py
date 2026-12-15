@@ -8,7 +8,9 @@ import os
 import platform
 import re
 import shutil
+import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +57,36 @@ def discover_platforms():
     return sorted(result, key=key)
 
 
+@lru_cache(maxsize=128)
+def _codex_version(path, mtime_ns, size):
+    """Read an installed client's version once per binary revision, without contacting a model."""
+    try:
+        result = subprocess.run([path, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=5, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.fullmatch(r'codex-cli\s+(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?', result.stdout.strip())
+    if not match:
+        return None
+    return tuple(int(match.group(i)) for i in range(1, 4)) + (match.group(4),)
+
+
+def codex_version(path):
+    try:
+        stat = Path(path).stat()
+    except OSError:
+        return None
+    return _codex_version(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+def _version_order(version):
+    if version is None:
+        return (-1, -1, -1, -1, ())
+    major, minor, patch, pre = version
+    # A final version sorts above a prerelease; numeric prerelease parts compare numerically.
+    parts = tuple((0, int(p)) if p.isdigit() else (1, p) for p in (pre or '').split('.'))
+    return (major, minor, patch, int(pre is None), parts)
+
+
 def discover_codex():
     from tools.installers import npm_codex
     found = [Path(p) for p in npm_codex()]
@@ -63,13 +95,18 @@ def discover_codex():
         found.append(Path(which))
     if os.name == 'nt' and os.environ.get('LOCALAPPDATA'):
         found += sorted(Path(os.environ['LOCALAPPDATA']).glob('OpenAI/Codex/bin/*/codex.exe'), reverse=True)
+    if sys.platform == 'darwin':
+        found += [base / 'ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
+                  for base in (Path('/Applications'), Path.home() / 'Applications')]
     found += [Path('/Applications/Codex.app/Contents/Resources/codex'), Path.home() / '.local/bin/codex']
     result = []
     for path in found:
         # An npm bin shim is a Node script; the native binary above runs without Node.
         if path.is_file() and path.suffix not in ('.js', '.cmd') and str(path.resolve()) not in result:
             result.append(str(path.resolve()))
-    return result
+    # Prefer the newest usable client unless the operator explicitly chose another.
+    # A failed/unknown version remains available but sorts after identified clients.
+    return sorted(result, key=lambda p: _version_order(codex_version(p)), reverse=True)
 
 
 # Agents and the models offered for each; a new model is added in this shipped file, not in code.
@@ -81,6 +118,85 @@ def agents():
 def model_allowed(agent, model):
     known = agents()
     return agent in known and any(m['id'] == model for m in known[agent]['models'])
+
+
+REQUIRED_FLAGS = {
+    'codex': ('--model', '--json', '--cd', '--skip-git-repo-check', '--ignore-user-config',
+              '--ignore-rules', '--strict-config', '--sandbox', '--disable', '-c'),
+    'claude': ('-p', '--model', '--output-format', '--verbose', '--setting-sources',
+               '--dangerously-skip-permissions', '--no-session-persistence', '--disallowed-tools',
+               '--effort', '--strict-mcp-config', '--mcp-config'),
+}
+
+
+@lru_cache(maxsize=32)
+def client_capabilities(agent, path, mtime_ns, size):
+    """Only local CLI metadata. This cannot verify account access to a model."""
+    def output(*args):
+        return subprocess.run([path, *args], capture_output=True, text=True, encoding='utf-8',
+                              errors='replace', timeout=6, check=True).stdout.strip()
+
+    version = output('--version')
+    pattern = (r'codex-cli \d+\.\d+\.\d+(?:[-+][\w.+-]+)?' if agent == 'codex'
+               else r'\d+\.\d+\.\d+(?:[-+][\w.+-]+)? \(Claude Code\)')
+    if not re.fullmatch(pattern, version):
+        return 'Не удалось определить версию клиента.', None
+    help_text = output('exec', '--help') if agent == 'codex' else output('--help')
+    flags = set(re.findall(r'(?<![\w-])--?[a-zA-Z][\w-]*', help_text))
+    missing = set(REQUIRED_FLAGS[agent]) - flags
+    if missing:
+        return 'Клиент не поддерживает параметры ' + ', '.join(sorted(missing)) + '.', None
+    if agent == 'claude':
+        return None, None
+    from exam_bench.codex import FEATURES
+    features = {row.split()[0] for row in output('features', 'list').splitlines() if row.strip()}
+    if not features.issuperset(FEATURES):
+        return 'Клиент не распознаёт настройки ' + ', '.join(sorted(set(FEATURES) - features)) + '.', None
+    catalogue = json.loads(output('debug', 'models', '--bundled'))
+    return None, {m['slug']: {level['effort'] for level in m['supported_reasoning_levels']}
+                  for m in catalogue['models']}
+
+
+def client_issue(agent, path, model, effort='medium'):
+    if not model_allowed(agent, model):
+        return 'Модель отсутствует в профиле стенда.'
+    try:
+        if not os.path.dirname(path):
+            path = shutil.which(path) or path
+        stat = Path(path).stat()
+        issue, models = client_capabilities(agent, str(path), stat.st_mtime_ns, stat.st_size)
+        if not issue and models is not None and (model not in models or effort and effort not in models[model]):
+            issue = f'Во встроенном каталоге клиента не подтверждена модель {model} с уровнем {effort}.'
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+        issue = 'Не удалось проверить возможности установленной версии клиента.'
+    if not issue:
+        return None
+    update = ('Обновите Codex через npm install -g @openai/codex или выберите совместимую установку.'
+              if agent == 'codex' else 'Обновите Claude Code командой claude update.')
+    return issue + ' ' + update
+
+
+def model_warning(agent, model):
+    if agent == 'claude':
+        return (f'Доступность модели {model} не подтверждена. Claude Code принимает имя модели, '
+                'но не предоставляет локальный каталог. Запуск разрешён.')
+    return None
+
+
+def check_model_choices(agent, path, common):
+    choices = []
+    for model in common['models']:
+        issue = client_issue(agent, path, model['id'])
+        choices.append(dict(model, issue=issue, warning=None if issue else model_warning(agent, model['id'])))
+    common['models'] = choices
+    available = [m['id'] for m in choices if not m['issue']]
+    if not available:
+        return choices[0]['issue']
+    if common['default_model'] not in available:
+        common['default_model'] = available[0]
+    return None
+
+
 CLAUDE_TOKEN = '.local/claude/oauth-token'
 
 
@@ -143,9 +259,14 @@ def selection(root=ROOT):
             'claude': find('claude'), 'agent': agent, 'isolation': mode, 'isolation_usable': usable}
 
 
-def agent_client(root=ROOT):
+def agent_client(root=ROOT, model=None):
     """Agent, executable and credential file for a new attempt; None when the agent step is not ready."""
     pick = selection(root)
+    agent = pick['agent']
+    if pick[agent]:
+        issue = client_issue(agent, pick[agent], model or agents()[agent]['default_model'])
+        if issue:
+            raise ValueError(issue)
     if pick['agent'] == 'claude':
         token = root / CLAUDE_TOKEN
         return ('claude', pick['claude'], token) if pick['claude'] and token.is_file() else None
@@ -263,6 +384,13 @@ def agent_step(root, pick, running, current):
     common = {'options': options, 'selected': agent, 'select_key': 'agent',
               'models': known[agent]['models'], 'default_model': known[agent]['default_model']}
     title = 'Агент'
+    if agent == 'codex' and pick.get('codex_candidates'):
+        candidates = []
+        for path in pick['codex_candidates']:
+            version = codex_version(path)
+            label = '.'.join(str(n) for n in version[:3]) + ('-' + version[3] if version[3] else '') if version else 'версия не определена'
+            candidates.append({'value': path, 'label': f'Codex {label} · {path}'})
+        common.update(codex_options=candidates, codex_selected=pick['codex'])
     if running in ('install-node', 'install-codex'):
         return step('agent', title, 'working', 'Устанавливаем ' + ('Node.js' if running == 'install-node' else 'Codex CLI') + '…', None, **common)
     if agent == 'codex':
@@ -276,6 +404,9 @@ def agent_step(root, pick, running, current):
                     None if actions else manual_hint('codex'))
             return step('agent', title, 'missing', failed_helper(current, 'install-codex') + failed_helper(current, 'install-node') +
                         'Codex CLI не найден.', hint, actions + [('refresh', 'Проверить снова', {})], **common)
+        issue = check_model_choices(agent, pick['codex'], common)
+        if issue:
+            return step('agent', title, 'missing', issue, pick['codex'], [('refresh', 'Проверить снова', {})], **common)
         if not codex_logged_in():
             return step('agent', title, 'missing', failed_helper(current, 'codex-login') + 'Codex найден, вход не выполнен.',
                         'Нужна подписка ChatGPT с доступом к Codex.',
@@ -285,6 +416,9 @@ def agent_step(root, pick, running, current):
         return step('agent', title, 'missing', 'Claude Code не найден.',
                     'Установите официальным установщиком: в терминале выполните ' + CLAUDE_INSTALL + ', затем «Проверить снова».',
                     [('refresh', 'Проверить снова', {})], copy=CLAUDE_INSTALL, **common)
+    issue = check_model_choices(agent, pick['claude'], common)
+    if issue:
+        return step('agent', title, 'missing', issue, pick['claude'], [('refresh', 'Проверить снова', {})], **common)
     if not (root / CLAUDE_TOKEN).is_file():
         return step('agent', title, 'missing', 'Claude Code найден, нужен токен входа.',
                     'В терминале выполните claude setup-token, войдите в браузере и вставьте выданный токен сюда. '

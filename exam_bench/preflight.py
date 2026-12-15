@@ -40,6 +40,21 @@ def validate_plan(plan):
     return True
 
 
+def verify_plan_client(plan, client, calibration=None):
+    from tools.readiness import client_issue, model_warning
+    agent = plan.get('client', 'codex')
+    issue = client_issue(agent, client, plan['model'], plan.get('reasoning_effort', 'medium'))
+    if issue:
+        raise ValueError(issue)
+    if plan.get('model_probe_ref'):
+        verify_model_probe(plan)
+    elif plan['harness'] != 'none':
+        raise ValueError('Harness requires an accepted native probe')
+    elif agent == 'codex' and plan['model'] not in (calibration or {}).get('models_probed', []):
+        raise ValueError('Selected model has no accepted live probe')
+    return model_warning(agent, plan['model'])
+
+
 def main_gates(plan,task,client,starter,passport,calibration):
     validate_plan(plan)
     from .runtime import require_execution_mode, machine_identity
@@ -54,6 +69,7 @@ def main_gates(plan,task,client,starter,passport,calibration):
     if not pp.get('runtime_probe_verified') or not pp.get('reset_verified'):raise ValueError('FR-01 environment has not passed runtime/reset')
     if tree_manifest(starter)!=tree_manifest(Path(passport).parent/'src-2'):raise ValueError('Run starter differs from verified starter')
     verify_calibration(cc)
+    verify_plan_client(plan, client, cc)
     root=Path(__file__).parents[1]
     expected={'exam_bench/'+p.name:digest(p) for p in (root/'exam_bench').glob('*.py')}
     if plan.get('implementation_files')!=expected:raise ValueError('Run implementation differs from pinned plan')
@@ -98,9 +114,6 @@ def main_gates(plan,task,client,starter,passport,calibration):
     version=subprocess.run([str(client),'--version'],capture_output=True,text=True,check=True).stdout.strip()
     expected_version='codex-cli '+plan['client_version'] if plan.get('client','codex')=='codex' else plan['client_version']+' (Claude Code)'
     if version!=expected_version:raise ValueError('Native client version mismatch')
-    if plan.get('model_probe_ref'):
-        verify_model_probe(plan)
-    elif plan['model'] not in cc['models_probed']:raise ValueError('Selected model has no accepted live probe')
     return {'environment_sha256':digest(passport),'calibration_sha256':digest(calibration),'plan_valid':True,'runtime_ready':True,'partial_grader_calibrated':True,'statement_unchanged':True,'model_requested_only':True,'isolation_mode':mode,'comparison_eligible':mode!='dedicated-host'}
 
 
@@ -125,9 +138,12 @@ def claude_mcp_call_succeeded(events,tool):
 
 def verify_calibration(calibration):
     from .common import runtime_fingerprint
-    identity_ok = (calibration.get('runtime_implementation_files') == runtime_fingerprint()
-                   if calibration.get('fingerprint_version') == 2 else calibration.get('implementation_files') == grading_fingerprint())
-    if not calibration.get('accepted') or calibration.get('grader_sha256')!=digest(Path(__file__).parent/'grader.py') or not identity_ok or not calibration.get('readonly_sources_verified'):
+    identity_ok = calibration.get('implementation_files') == grading_fingerprint()
+    if calibration.get('fingerprint_version') == 2:
+        identity_ok = identity_ok and calibration.get('runtime_implementation_files') == runtime_fingerprint()
+    if (calibration.get('mode', 'full') not in ('smoke', 'full') or calibration.get('accepted') is not True
+            or calibration.get('grader_sha256') != digest(Path(__file__).parent/'grader.py')
+            or not identity_ok or calibration.get('readonly_sources_verified') is not True):
         raise ValueError('FR-05 calibration absent or stale')
 
 

@@ -18,8 +18,9 @@ from tools.build_result_site import build
 
 def watch_signature(root, catalogue_only=False):
     from tools.build_result_site import SITE_FILES, RULEBOOK_INPUTS
-    refs = ['site/catalogue.json', '.local/demo/config.json'] + ['site/' + name for name in SITE_FILES]
+    refs = ['site/catalogue.json', '.local/demo/config.json', 'profiles/agents.json'] + ['site/' + name for name in SITE_FILES]
     refs = [r for r in refs if (root / r).is_file()]
+    refs += [str(p.relative_to(root)) for p in (root / 'harnesses').glob('*.json') if p.is_file()]
     refs += [str(p.relative_to(root)) for p in (root / 'community/results').rglob('*') if p.is_file()]
     refs += [str(p.relative_to(root)) for p in (root / 'community/rechecks').rglob('*.json') if p.is_file()]
     refs += [str(p.relative_to(root)) for p in (root / 'docs').glob('*RUN.md')]

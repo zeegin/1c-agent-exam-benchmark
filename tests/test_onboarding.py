@@ -27,6 +27,7 @@ class Onboarding(unittest.TestCase):
              patch.object(installers, 'package_manager', return_value=manager), \
              patch.object(readiness, 'discover_platforms', return_value=platforms), \
              patch.object(readiness, 'discover_codex', return_value=codex), \
+             patch.object(readiness, 'client_issue', return_value=None), \
              patch.object(readiness, 'codex_logged_in', return_value=logged_in), \
              patch.object(readiness, 'settings', return_value=settings):
             if author:

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from .common import digest, tree_manifest
 
-INPUT_REVISION = 'open-methodics-v5'
+INPUT_REVISION = 'open-methodics-v6'
 METHODS_REF = 'public/methodical-requirements.txt'
 POLICY_REF = 'public/assessment-policy.md'
 SOURCE_SHA256 = '9cfbc21905fd378274f2d8e0f8a428ac0c83733c8f0a48e08d1fc4c7215fcc61'
@@ -104,6 +104,7 @@ def render_policy(policy, execution):
 - Один дефект — один штраф: если ошибка подпадает под несколько пунктов перечня,
   начисляется наименьший из них. Повторное наблюдение того же дефекта
   не создаёт дополнительного штрафа. Число тестов не является множителем.
+  Независимые места ошибок учитываются отдельно. Повторы одного места и причины объединяются.
 - Собственный вид документа, не описанный в задании, штрафуется по официальному перечню.
   Приходная и расходная накладные общие для разделов учёта: отдельные типы накладных
   для оперативного и бухгалтерского разделов штрафуются по официальному перечню.
@@ -113,13 +114,16 @@ def render_policy(policy, execution):
   изменять структуру каркаса можно. Конфигурация, которая не загружается в новую базу из DT каркаса,
   означает несдачу: требуется действующий вариант конфигурации.
 - Демонстрационные данные обязательны: объявите процедуру их заполнения в `out/binding.json`
-  (см. `task/protocol.md`). Без неё или при её ошибке применяется официальный штраф за тестовые данные.
+  (см. `task/protocol.md`). Штраф применяется при отсутствии процедуры, ошибке выполнения
+  или отсутствии проведённых документов. Неполнота примеров по разделам отражается отдельно без дополнительного штрафа.
 - Доказанное отсутствие решения обязательного раздела оперативного учёта,
   бухгалтерского учёта или периодических расчётов означает несдачу.
   Неподдержанная привязка и сбой проверяющего не доказывают отсутствие решения:
   при невозможности независимой проверки раздел остаётся не аттестованным.
+  Отсутствие по результатам проверок устанавливается только при провале всех требований раздела.
+  При неполном наблюдении учитываются отдельные доказанные нарушения.
 - Время: основная серия — {series['exam']['solve_timeout_seconds'] // 3600} часов, как у человека на экзамене;
-  быстрая серия — {series['fast']['solve_timeout_seconds'] // 60} минут. Лимит этого запуска указан в `worker.json`.
+  быстрая серия — {series['fast']['solve_timeout_seconds'] // 60} минут. Для лимитов 1, 2 и 3 часа предусмотрены отдельные серии. Лимит этого запуска указан в `worker.json`.
   Подготовка среды и независимая приёмка измеряются отдельно. По таймауту агент
   останавливается, доступная сдача замораживается; автоматического повтора нет.
 - Материалы: режим сети этого запуска указан в `worker.json`. Дополнительный харнес
@@ -143,6 +147,22 @@ def render_policy(policy, execution):
 '''
 
 
+PUBLIC_FILES = {'statement.docx', 'statement.txt', 'protocol.md', 'binding-contract.json',
+                'methodical-requirements.txt', 'assessment-policy.md',
+                *(f'assets/figure-{i}.png' for i in (1, 2, 3))}
+
+
+def copy_public(task, target, plan):
+    import shutil
+    verify_delivery_plan(plan, task)
+    for name in sorted(PUBLIC_FILES):
+        dest = target / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(task / 'public' / name, dest)
+    if tree_manifest(target) != plan['public_inputs']:
+        raise ValueError('Public materials changed during delivery')
+
+
 def delivery_metadata(task):
     manifest = json.loads((Path(task) / 'manifest.json').read_text(encoding='utf-8'))
     public = manifest['public']
@@ -157,6 +177,10 @@ def delivery_metadata(task):
     for ref, expected in hashes.items():
         if digest(Path(task) / ref) != expected:
             raise ValueError('Open exam materials hash mismatch: ' + ref)
+    inventory = public.get('files_sha256', {})
+    if (set(inventory) != PUBLIC_FILES or inventory != tree_manifest(Path(task) / 'public')
+            or any(inventory[public[k+'_ref'].removeprefix('public/')] != public[k+'_sha256'] for k in ('statement','text'))):
+        raise ValueError('Public inventory or hash mismatch')
     return {'input_revision': INPUT_REVISION, 'methodical_requirements_disclosed': True}
 
 

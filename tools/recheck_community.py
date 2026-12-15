@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 from tools.community_results import ROOT, check_id, read, write, validate_bundle, digest, tree_manifest
 
@@ -39,20 +40,29 @@ def recheck(result_id, output, root=ROOT, *, owner_server=None, publish_owner=Fa
     check_bindings(folder / 'src', binding)
     dt = root / cfg['starter_dt']
     task = root / 'tasks/1c-platform-official-sample'
+    calibration_sha = digest(root / cfg['calibration'])
+    original = digest(folder / 'manifest.json')
+    fingerprint = grading_fingerprint()
+    started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix='rc-') as td:
         gates, ticket, allowed = check_all(folder / 'src', binding, dt, platform_binary(), Path(td))
     record = {'schema_version': 1, 'submission_id': result_id, 'created_at': utc(),
-              'original_manifest_sha256': digest(folder / 'manifest.json'), 'gates': gates,
-              'machine': machine_identity(), 'grading_fingerprint': grading_fingerprint(),
-              'calibration_sha256': digest(root / cfg['calibration']), 'may_grade': allowed}
+              'original_manifest_sha256': original, 'gates': gates,
+              'machine': machine_identity(), 'grading_fingerprint': fingerprint,
+              'calibration_sha256': calibration_sha, 'calibration_mode': calibration.get('mode', 'full'), 'may_grade': allowed}
     if allowed:
         g = grade(folder / 'src', binding, dt, platform_binary(), output / 'grade')
         record.update(rules=g['rules'], errors=g['errors'], assessment=assess(g['rules'], folder / 'src', binding,
             read(task / 'checks.json')['requirements'], starter_for(dt), read(task / 'private/official-assessment-mapping.json'),
             read(task / 'private/owner-scoring-policy.json'), gates, g['observations']))
+    record['grade_ms'] = round((time.monotonic() - started) * 1000)
+    if calibration_sha != digest(root / cfg['calibration']) or fingerprint != grading_fingerprint():
+        raise ValueError('Grader or calibration changed during recheck')
+    if original != digest(folder / 'manifest.json'):
+        raise ValueError('Original submission changed during recheck')
     validate_bundle(folder)
     errors = record.get('errors') or {}
-    incomplete = (bool(errors) and all(isinstance(error, dict) and error.get('kind') == 'observation_error'
+    incomplete = (bool(errors) and all(isinstance(error, dict) and error.get('kind') in ('observation_error', 'solution_input_error', 'fixture_error')
                                       for error in errors.values()))
     if verification and allowed and (not errors or (publish_incomplete and incomplete)):
         if errors:
@@ -60,6 +70,8 @@ def recheck(result_id, output, root=ROOT, *, owner_server=None, publish_owner=Fa
         record['owner_verification'] = owner_verification.complete(verification)
     write(output / 'evaluation.json', record)
     if publish_owner:
+        if not allowed:
+            raise ValueError('Publishing requires a completed owner recheck. Gate check failed or incomplete.')
         owner_verification.publish(record, folder, root, allow_incomplete=publish_incomplete and incomplete)
     return output / 'evaluation.json'
 

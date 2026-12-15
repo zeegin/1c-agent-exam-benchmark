@@ -1,9 +1,10 @@
 """Report catalogue disagreements and native calibration evidence without changing scores."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 
-from exam_bench.common import grading_fingerprint
+from exam_bench.common import grading_fingerprint, runtime_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / 'rules/1c-specialist-platform/rules.json'
@@ -16,6 +17,11 @@ def read(path):
 
 def audit(book, ticket, calibration=None, current=None):
     """The ticket describes a target; readiness describes the currently implemented subset."""
+    book_ids = Counter(r['id'] for r in book['rules'])
+    ticket_ids = Counter(r['rule_id'] for r in ticket['official_rules'])
+    duplicates = {k for counts in (book_ids, ticket_ids) for k,n in counts.items() if n > 1}
+    if duplicates or book_ids != ticket_ids:
+        raise ValueError(f'Rule IDs: duplicate {sorted(duplicates)}, missing from ticket {sorted(book_ids.keys()-ticket_ids.keys())}, missing from catalogue {sorted(ticket_ids.keys()-book_ids.keys())}')
     rules = {r['id']: r for r in book['rules']}
     discrepancies = []
     for item in ticket['official_rules']:
@@ -30,9 +36,10 @@ def audit(book, ticket, calibration=None, current=None):
     native = None
     if calibration is not None:
         files = calibration.get('implementation_files')
-        native = {'accepted': calibration.get('accepted') is True,
+        native = {'accepted': calibration.get('accepted') is True and calibration.get('mode', 'full') in ('smoke','full'),
                   'mode': calibration.get('mode', 'full'),
-                  'current_grader': isinstance(files, dict) and files == current,
+                  'current_grader': isinstance(files, dict) and files == current and (
+                      calibration.get('fingerprint_version') != 2 or calibration.get('runtime_implementation_files') == runtime_fingerprint()),
                   'query_parameter_passed': calibration.get('query_parameter_calibration', {}).get('passed') is True,
                   'positive_cases': len(calibration.get('positives', [])),
                   'negative_cases': len(calibration.get('negatives', []))}

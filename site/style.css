@@ -105,6 +105,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
 .board .cost-value { font-size: 15px; white-space: nowrap; }
 .board td small.mobile-verification { display: none; }
 .board td .badge { display: table; margin-top: 4px; cursor: help; }
+.catalog-badge { display: inline-block; margin-top: 5px; padding: 3px 7px; border: 1px solid var(--unknown); border-radius: 6px; background: var(--unknown-bg); color: var(--unknown); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.catalog-explanation { padding: 10px 12px; border-left: 3px solid var(--unknown); background: var(--unknown-bg); color: var(--unknown); }
 .board .place { font-weight: 700; }
 .board tr.mine td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .board tr.row-main.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); color: var(--accent); }

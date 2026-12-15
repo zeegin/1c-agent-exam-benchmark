@@ -26,7 +26,7 @@ TIME_LIMITS = (0.5, 1, 2, 3, 5)
 
 
 def read(path):
-    return json.loads(Path(path).read_text(encoding='utf-8'))
+    return json.loads(Path(path).read_text(encoding='utf-8-sig'))
 
 
 def atomic(path, data):
@@ -96,6 +96,8 @@ def public_evaluation(root, path):
                          'reason': reasons.get(x['defect_id'].removeprefix('requirement.'), x['reason'])} for x in score['charges']],
             'score_upper_bound': score['score_upper_bound'], 'score': score['score'], 'grade': score['grade'],
             'deductions': score['deductions'], 'not_assessed': sum(x['status'] == 'not_assessed' for x in r['assessment']['statuses'].values()),
+            'grade_ms': r.get('grade_ms'), 'calibration_mode': r.get('calibration_mode'),
+            'demo_sections': r['gates'].get('demo_data', {}).get('sections', {}),
             'gates': {key: value.get('status', 'passed' if value.get('passed') else 'failed') for key, value in r['gates'].items()},
             'infrastructure_errors': bool(r['errors']), 'comparison_eligible': False,
             'binding_compatibility': r.get('binding_compatibility'),
@@ -132,15 +134,14 @@ def publication(root=ROOT):
 
 
 def harness_options(root=ROOT):
-    from exam_bench.common import digest
     records = root / '.local/harnesses/portable.json'
     result = [{'id': 'none', 'label': 'Без дополнительных харнесов', 'ready': True}]
     for name, value in (read(records) if records.is_file() else {}).items():
         receipt = root / '.local/harnesses' / name / 'capability.json'
-        from exam_bench.portable_harnesses import profile as sealed_profile
+        from exam_bench.portable_harnesses import profile as sealed_profile, proved
         profile = sealed_profile(name, root)
         data = read(receipt) if receipt.is_file() else {}
-        ready = bool(data.get('accepted') and profile.is_file() and data.get('profile_sha256') == digest(profile)
+        ready = bool(proved(receipt.parent, data, profile)
                      and read(profile).get('configuration') == value)
         result.append({'id': name, 'label': value['label'], 'ready': ready,
                        'note': data.get('scope') if ready else
@@ -364,7 +365,7 @@ class Controller:
             if state and state['phase'] in ACTIVE:
                 raise RuntimeError('Прогон уже выполняется')
             # The agent, its executable and credential come from discovery on this machine, never from HTTP.
-            agent = agent_client(self.root) if mode == 'run' else ('codex', None, None)
+            agent = agent_client(self.root, model) if mode == 'run' else ('codex', None, None)
             if agent is None:
                 raise ValueError('Агент не готов: завершите шаг «Агент» на странице «Замер»')
             if mode == 'run':
@@ -511,6 +512,7 @@ def work(job_id, root=ROOT):
         binding, _ = strip_extras(read(binding_file))
         binding, _ = canonical_ledger(art / 'src', binding)
         check_bindings(art / 'src', binding)
+        grade_start = time.monotonic()
         phase('checking_gates')
         # Gate observers also export sources; keep their native paths below
         # Windows MAX_PATH, independently of the persistent job identifier.
@@ -526,6 +528,9 @@ def work(job_id, root=ROOT):
                             archive.write(path, relative.as_posix())
         write_json(job / 'gates.json', {'gates': gates, 'ticket': ticket, 'may_grade': may_grade})
         if not may_grade:
+            if ticket is None:
+                phase('failed', error='Не удалось завершить проверку на стенде 1С. Незачёт не выставлен.', gates=gates)
+                return
             phase('rejected', error='Сдача не прошла обязательные условия загрузки или происхождения.', gates=gates)
             return
         phase('grading')
@@ -536,8 +541,13 @@ def work(job_id, root=ROOT):
             raise ValueError('Grader or calibration changed during attempt')
         if tree_manifest(art) != manifest:
             raise ValueError('Frozen artifacts changed during acceptance')
+        grade_ms = round((time.monotonic() - grade_start) * 1000)
+        snapshot = job / 'calibration.json'
+        shutil.copyfile(calibration_path, snapshot)
+        if digest(snapshot) != calibration_hash:
+            raise ValueError('Calibration changed during snapshot')
         record = {'schema_version': 1, 'run_id': state['run_id'], 'evaluation_id': job_id, 'created_at': utc(),
-                  'grading_fingerprint': fingerprint, 'calibration_ref': str(calibration_path), 'calibration_sha256': calibration_hash,
+                  'grading_fingerprint': fingerprint, 'grade_ms': grade_ms, 'calibration_ref': str(snapshot.relative_to(root)), 'calibration_mode': calibration.get('mode', 'full'), 'calibration_sha256': calibration_hash,
                   'artifact_manifest_sha256': digest(run / 'artifact-manifest.json'), 'profile': PROFILE['id'],
                   'gates': gates, 'status': g['status'], 'rules': g['rules'], 'errors': g['errors'], 'assessment': assessment,
                   'machine': machine_identity(), 'comparison_eligible': False}

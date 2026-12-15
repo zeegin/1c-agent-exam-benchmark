@@ -179,10 +179,41 @@ def range_fields(expr, alias, bare=False):
     return found
 
 
+def limits(schema, storage):
+    """Return detectors missing evidence. Reject unreadable operators before deriving signs."""
+    incomplete = set()
+    indexes = index_lookup(storage)
+    if not indexes:
+        incomplete.add('F1C-GEN15')
+    if not isinstance(schema, list) or not schema or not all(item.get('operators') for item in schema):
+        raise ValueError('Incomplete batch')
+    for op in operators(schema):
+        if not isinstance(op.get('sources'), list):
+            raise ValueError('Incomplete operator')
+        for source in op['sources']:
+            if source.get('kind') == 'nested' and source.get('nested'):
+                continue
+            if source.get('kind') != 'table' or not source.get('table') or not source.get('alias'):
+                raise ValueError('Unknown source')
+            parts = table_parts(source['table'])
+            target = storage_of(parts)
+            if not target or not indexes.get(target[:2]):
+                incomplete.add('F1C-GEN15')
+                if len(parts) == 3 and parts[2] in VIRTUAL:
+                    incomplete.add('F1C-GEN24')
+            if len(parts) == 3 and parts[0] == 'РегистрРасчета' and parts[2].startswith('База'):
+                if len(source.get('params') or []) < 4:
+                    incomplete.add('F1C-PR09')
+            if len(parts) == 3 and parts[2] in VIRTUAL and not isinstance(source.get('params'), list):
+                raise ValueError('Virtual table parameters unavailable')
+    return incomplete
+
+
 def signs(schema, storage):
     """Penalty signs of one parsed query text: [{'penalty', 'target', 'detail'}]; target is the table or outer-joined alias."""
     indexes = index_lookup(storage)
     out = []
+    occurrences = {}
     for op in operators(schema):
         sources = op.get('sources') or []
         where = [c for e in op.get('where') or [] for c in conjuncts(e)]
@@ -200,6 +231,10 @@ def signs(schema, storage):
             if s.get('kind') != 'table':
                 continue
             alias, parts = s['alias'], table_parts(s['table'])
+            # A second operator or a self-join can read the same table independently.
+            name = s['table']
+            occurrences[name] = occurrences.get(name, 0) + 1
+            place = name if occurrences[name] == 1 else f"{name}#{occurrences[name]}"
             params = condition_params(s)
             filtered = {f for p in params for c in conjuncts(p) for f in equality_fields(c, alias, bare=True)}
             filtered |= {f for c in where for f in equality_fields(c, alias)}
@@ -220,14 +255,16 @@ def signs(schema, storage):
                 metadata, purpose, implicit = target
                 leading = {next((f for f in idx if f not in implicit), None) for idx in indexes.get((metadata, purpose), [])}
                 if indexes.get((metadata, purpose)) and not (leading & used):
-                    out.append({'penalty': 'F1C-GEN15', 'target': s['table'], 'detail': '%s: отбор по %s, индексы таблицы начинаются с %s' % (
+                    out.append({'penalty': 'F1C-GEN15', 'target': place, 'detail': '%s: отбор по %s, индексы таблицы начинаются с %s' % (
                         s['table'], ', '.join(sorted(used)), ', '.join(sorted(f for f in leading if f)) or '—')})
             # М7.9: a base virtual table of a calculation register computed for the whole register: its condition does
             # not restrict the registrar, so the base is collected for every record, not for the document's own.
             if len(parts) == 3 and parts[0] == 'РегистрРасчета' and parts[2].startswith('База'):
-                condition = (s.get('params') or [''] * 4)[3] if len(s.get('params') or []) > 3 else ''
+                if len(s.get('params') or []) < 4:
+                    continue
+                condition = s['params'][3]
                 if not re.search(r'\bРегистратор\b|\bRecorder\b', condition):
-                    out.append({'penalty': 'F1C-PR09', 'target': s['table'], 'detail': '%s: база получается без отбора по регистратору — по всем записям регистра' % s['table']})
+                    out.append({'penalty': 'F1C-PR09', 'target': place, 'detail': '%s: база получается без отбора по регистратору — по всем записям регистра' % s['table']})
             # М4.28 (owner decision A18): the old posting method where the new one applies. A balance query that only
             # controls quantities — selects nothing but quantity balances and the dimensions it is joined by, and does not
             # look for negative balances — reads before writing to compare with the document. The new method writes the
@@ -244,13 +281,13 @@ def signs(schema, storage):
                     if partner and listlike(next((x for x in sources if x['alias'] == partner), None)):
                         keys |= {f for c in conjuncts(j.get('condition')) for f in direct_refs(c, alias)}
                 if balances and all(re.search(r'Количеств', b) for b in balances) and plain <= keys and not negative:
-                    out.append({'penalty': 'F1C-GEN28', 'target': s['table'], 'detail': '%s: остатки читаются до записи только для контроля количества (старая методика); новая — записать движения и искать отрицательные остатки' % s['table']})
+                    out.append({'penalty': 'F1C-GEN28', 'target': place, 'detail': '%s: остатки читаются до записи только для контроля количества (старая методика); новая — записать движения и искать отрицательные остатки' % s['table']})
             # М4.14: totals over the main table of a register.
             if len(parts) == 2 and parts[0] in REGISTERS:
                 aggregated = any(AGGREGATE.search(f) for f in op.get('fields') or []) or bool(op.get('group'))
                 own = 'Регистратор' in filtered
                 if aggregated and not own:
-                    out.append({'penalty': 'F1C-GEN14', 'target': s['table'], 'detail': '%s: итоги считаются по основной таблице регистра, а не по виртуальной' % s['table']})
+                    out.append({'penalty': 'F1C-GEN14', 'target': place, 'detail': '%s: итоги считаются по основной таблице регистра, а не по виртуальной' % s['table']})
             # М4.24: values of a temporary table or a tabular section joined to a virtual table by its dimensions,
             # with no condition passed into the virtual table at all: the join does the filtering.
             if len(parts) == 3 and parts[2] in VIRTUAL and not params:
@@ -265,7 +302,7 @@ def signs(schema, storage):
                     for c in conjuncts(j.get('condition')):
                         by |= {f for f in direct_refs(c, alias) if f in dims} if refs(c, partner) else set()
                 if by:
-                    out.append({'penalty': 'F1C-GEN24', 'target': s['table'], 'detail': '%s соединена с таблицей значений по %s, а условий в её параметрах нет' % (s['table'], ', '.join(sorted(by)))})
+                    out.append({'penalty': 'F1C-GEN24', 'target': place, 'detail': '%s соединена с таблицей значений по %s, а условий в её параметрах нет' % (s['table'], ', '.join(sorted(by)))})
         # М4.22: outer-joined fields in arithmetic without ЕСТЬNULL, or in ГДЕ without a NULL check.
         for alias in sorted(nullable):
             for f in op.get('fields') or []:
