@@ -17,7 +17,7 @@ class HarnessUsageTest(unittest.TestCase):
         from pathlib import Path
         from exam_bench.harness import stop_owned_runtimes
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td).resolve();exe=root/'client-home/unica/native-sleep'
+            root=Path(td).resolve();exe=root/'client-home/unica/sleep'
             exe.parent.mkdir(parents=True);exe.symlink_to('/bin/sleep')
             owned=subprocess.Popen([str(exe),'30'],start_new_session=True)
             foreign=subprocess.Popen(['/bin/sleep','30'],start_new_session=True)
