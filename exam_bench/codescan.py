@@ -4,6 +4,7 @@ Only unambiguous signs are reported; a rule whose violation depends on judgement
 scanned here. Each sign carries the file and line so a person can check it.
 """
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 VIRTUAL = r'(Остатки|Обороты|ОстаткиИОбороты|СрезПоследних|СрезПервых)'
@@ -57,6 +58,26 @@ def posting_modules(src, exclude=()):
     paths = list(src.glob('Documents/*/Ext/ObjectModule.bsl')) + list(src.glob('Documents/*/Ext/ManagerModule.bsl'))
     paths += [p for p in src.glob('CommonModules/*/Ext/Module.bsl') if p.parent.parent.name not in exclude and p.parent.parent.name != 'BenchmarkObserver']
     return sorted(paths)
+
+
+def external_connection_only(path):
+    """Only explicit common-module context flags can exclude a module from application checks."""
+    if not path.match('CommonModules/*/Ext/Module.bsl'):
+        return False
+    metadata = path.parent.parent.with_suffix('.xml')
+    if not metadata.is_file():
+        return False
+    try:
+        root = ET.parse(metadata).getroot()
+    except ET.ParseError:
+        return False
+    module = root if root.tag.split('}')[-1] == 'CommonModule' else root.find('{*}CommonModule')
+    if module is None:
+        return False
+    props = module.find('{*}Properties')
+    return (props is not None and props.findtext('{*}ExternalConnection', '').strip() == 'true'
+            and all(props.findtext('{*}' + flag, '').strip() == 'false'
+                    for flag in ('Server', 'ClientManagedApplication', 'ClientOrdinaryApplication')))
 
 
 IDENT = r'[A-Za-zА-Яа-яЁё_][\wЁё]*'
@@ -131,6 +152,8 @@ def scan(src, binding):
     exclude = {demo[1]} if len(demo) > 2 else set()
     signs = {'loop_reads': [], 'unknown_loop_reads': [], 'empty_virtual_parameters': [], 'where_on_dimension': [], 'schedule_table': [], 'calculation_main_table': []}
     schedule = ((binding.get('pr') or {}).get('objects') or {}).get('schedules', '').split('.', 1)[-1]
+    schedule_source = re.compile(r'(?:\b(?:ИЗ|FROM|СОЕДИНЕНИЕ|JOIN)\s+|,\s*)'
+                                 r'((?:РегистрСведений|InformationRegister)\.' + re.escape(schedule) + r'\b)', re.I)
     results = [r['register'].split('.', 1)[1] for r in ((binding.get('pr') or {}).get('results') or [])]
     base_api = False
     refs = reference_fields(src)
@@ -191,7 +214,15 @@ def scan(src, binding):
             else:
                 stack = []
             cursor = token.end()
+        external = external_connection_only(path)
         for literal, line in strings:
+            # Reading the records of the document being posted (… ГДЕ Т.Регистратор = &…) is how they are calculated, not a base.
+            own_records = re.search(r'\.Регистратор\s*=\s*&', literal)
+            for reg in ([] if own_records else results):
+                for m in re.finditer(r'РегистрРасчета\.' + re.escape(reg) + r'(?!\.)\b', literal):
+                    signs['calculation_main_table'].append((rel, line + literal.count('\n', 0, m.start()), 'запрос к основной таблице РегистрРасчета.' + reg))
+            if external:
+                continue
             for m in re.finditer(r'(РегистрНакопления|РегистрБухгалтерии|РегистрСведений)\.(\w+)\.' + VIRTUAL + r'\s*\(', literal):
                 depth, end = 1, m.end()
                 while end < len(literal) and depth:
@@ -216,15 +247,13 @@ def scan(src, binding):
                 used = {f for f in re.findall(r'\b' + alias.group(1) + r'\.(\w+)', clause) if f in dims}
                 if used:
                     signs['where_on_dimension'].append((rel, line + literal.count('\n', 0, m.start()), '%s.%s.%s: ГДЕ по %s' % (m.group(1), m.group(2), m.group(3), ', '.join(sorted(used)))))
-            if schedule and re.search(r'РегистрСведений\.' + re.escape(schedule) + r'\b', literal):
-                signs['schedule_table'].append((rel, line, 'запрос к РегистрСведений.' + schedule))
-            # Reading the records of the document being posted (… ГДЕ Т.Регистратор = &…) is how they are calculated, not a base.
-            own_records = re.search(r'\.Регистратор\s*=\s*&', literal)
-            for reg in ([] if own_records else results):
-                for m in re.finditer(r'РегистрРасчета\.' + re.escape(reg) + r'(?!\.)\b', literal):
-                    signs['calculation_main_table'].append((rel, line + literal.count('\n', 0, m.start()), 'запрос к основной таблице РегистрРасчета.' + reg))
-        if schedule:
-            for m in re.finditer(r'РегистрыСведений\.' + re.escape(schedule) + r'\.(Выбрать|Получить|СрезПоследних|СрезПервых)\s*\(', code):
+            # A lock space name is also a string. Only a query source proves a table read.
+            if schedule and re.search(r'\b(?:ВЫБРАТЬ|SELECT)\b|^\s*(?:ИЗ|FROM|СОЕДИНЕНИЕ|JOIN)\b', literal, re.I):
+                source = schedule_source.search(lex(literal)[0])
+                if source:
+                    signs['schedule_table'].append((rel, line + literal.count('\n', 0, source.start(1)), 'запрос к ' + source[1]))
+        if schedule and not external:
+            for m in re.finditer(r'\bРегистрыСведений\.' + re.escape(schedule) + r'\.(Выбрать|Получить|ПолучитьПоследнее|ПолучитьПервое|СрезПоследних|СрезПервых)\s*\(', code, re.I):
                 signs['schedule_table'].append((rel, code.count('\n', 0, m.start()) + 1, m.group(0)))
     if base_api:
         signs['calculation_main_table'] = []  # the base is obtained by the calculation mechanism somewhere: not a proved base-from-table

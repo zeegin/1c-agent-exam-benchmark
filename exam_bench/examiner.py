@@ -9,7 +9,7 @@ signs(src) -> {id: (status, reason)} with status violation, no_violation_found o
 import re
 from pathlib import Path
 
-from .codescan import IDENT, lex
+from .codescan import IDENT, external_connection_only, lex
 
 
 def read(path):
@@ -79,7 +79,7 @@ def signs(src):
     out['EXM01'] = ('violation', 'оперативное проведение разрешено у документов с движениями по регистрам расчёта: ' + ', '.join(allowed)) if allowed \
         else ('no_violation_found', 'у документов с движениями по регистрам расчёта оперативное проведение запрещено')
 
-    queries = schedule_queries(modules)
+    queries = schedule_queries(m for m in modules if not external_connection_only(src / m[0]))
     # EXM02 (1:55:22): data of the schedule is taken only for the records being calculated: a filter by registrator.
     unfiltered = ['%s:%d' % (f, line) for f, line, text, alias, params in queries
                   if 'Регистратор' not in params and not re.search(r'\bГДЕ\b[^;]*\bРегистратор\b', text, re.I)]

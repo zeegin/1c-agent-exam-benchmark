@@ -15,7 +15,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from .assessment import score_bound
-from .codescan import lex, posting_modules, scan, unloaded_once
+from .codescan import external_connection_only, lex, lex_spans, posting_modules, scan, unloaded_once
 from . import queries, queryschema
 from .bp import business_processes, recalculations
 from .calcwrite import base_before_write, rewrites
@@ -123,6 +123,25 @@ def lock_signs(src):
                 elif any(r == reg and at > pos for r, at in locks_here) and not any(r == reg and at < pos for r, at in locks_here):
                     late.append('%s:%d %s' % (path.relative_to(src), code.count('\n', 0, start + pos) + 1, reg))
     return sorted(unlocked), late
+
+
+def shared_written_registers(text, written):
+    """Follow each lock element until the variable is reused or its lock is taken."""
+    code, strings = lex_spans(text)
+    for literal, _, start, end in strings:
+        register = re.fullmatch(r'(?:РегистрНакопления|РегистрБухгалтерии)\.(\w+)', literal, re.I)
+        if not register or register[1] not in written:
+            continue
+        assignment = re.search(r'(?<![\w.])(\w+)\s*=\s*(\w+)\s*\.\s*Добавить\s*\(\s*$', code[:start], re.I)
+        if not assignment or not re.match(r'\s*\)', code[end:]):
+            continue
+        element, lock = assignment.groups()
+        stop = (rf'(?<![\w.])(?:{element}\s*=|{lock}\s*\.\s*Заблокировать\s*\('
+                r'|КонецПроцедуры\b|КонецФункции\b)')
+        scope = re.split(stop, code[end:], maxsplit=1, flags=re.I)[0]
+        modes = re.findall(rf'(?<![\w.]){element}\s*\.\s*Режим\s*=\s*РежимБлокировкиДанных\s*\.\s*(\w+)', scope, re.I)
+        if modes and modes[-1].lower() == 'разделяемый':
+            yield register[1]
 
 
 def signature(error):
@@ -250,6 +269,9 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
             parsed += 1
             where = found[item['index']]
             for sign in queryschema.signs(item['schema'], observed['storage']):
+                # Keep the original query index for syntax diagnostics and every other rule.
+                if sign['penalty'] in ('F1C-GEN15', 'F1C-GEN22') and external_connection_only(src / where['file']):
+                    continue
                 key = (sign['penalty'], where['file'], where['line'], sign['detail'])
                 if key in seen:
                     continue
@@ -468,11 +490,8 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
         for f in sorted(src.rglob('*.bsl')):
             if 'BenchmarkObserver' in f.parts:
                 continue
-            code = read(f)
-            for m in re.finditer(r'(\w+)\s*=\s*\w+\.Добавить\(\s*"(?:РегистрНакопления|РегистрБухгалтерии)\.(\w+)"\s*\)', code):
-                tail = code[m.end():m.end() + 600].split('Заблокировать')[0]
-                if m.group(2) in written_regs and re.search(re.escape(m.group(1)) + r'\.Режим\s*=\s*РежимБлокировкиДанных\.Разделяемый', tail):
-                    shared.append('%s: %s' % (f.relative_to(src), m.group(2)))
+            for register in shared_written_registers(read(f), written_regs):
+                shared.append('%s: %s' % (f.relative_to(src), register))
         if shared:
             find('F1C-GEN29', 'locks.shared_on_written', 'разделяемая блокировка регистра, движения которого записываются (#std648: исключительная до чтения): ' + '; '.join(shared[:3]))
         else:
