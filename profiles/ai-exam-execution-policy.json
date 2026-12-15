@@ -7,7 +7,7 @@
  "maximum_ai_solve_timeout_seconds": 18000,
  "clock_scope": "Solver process execution; preparation and independent grading measured separately",
  "timeout_action": "Stop solver and freeze available submission; no automatic retry",
- "materials_policy": "Два режима: closed_network (не реализован) и open_network_logged; серии не смешиваются",
+ "materials_policy": "open-book_shell соответствует open_network_logged. Закрытая сеть пока не реализована. Серии не смешиваются.",
  "historical_runs": "Recorded 900- and 1800-second runs and results are preserved and not rewritten",
  "series": {
   "exam": {
@@ -17,6 +17,18 @@
   "fast": {
    "solve_timeout_seconds": 1800,
    "purpose": "Быстрые сравнения харнесов; отклонение от лимита экзамена"
+  },
+  "hour1": {
+   "solve_timeout_seconds": 3600,
+   "purpose": "Отдельная серия для выбранного лимита"
+  },
+  "hour2": {
+   "solve_timeout_seconds": 7200,
+   "purpose": "Отдельная серия для выбранного лимита"
+  },
+  "hour3": {
+   "solve_timeout_seconds": 10800,
+   "purpose": "Отдельная серия для выбранного лимита"
   }
  },
  "agent_memory": {

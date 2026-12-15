@@ -91,7 +91,8 @@ def check(timeout=120):
                 if not cleanup['stop_confirmed'] or not cleanup['port_released']:
                     raise ValueError('Toolkit session did not stop or port was not released')
         write_json(evidence / 'transcript.json', transcript)
-        receipt = {'accepted': True, 'created_at': utc(), 'profile_sha256': digest(native.profile(name)),
+        write_json(root / 'probe-evidence.json', transcript)
+        receipt = {'accepted': True, 'evidence_sha256': digest(root / 'probe-evidence.json'), 'created_at': utc(), 'profile_sha256': digest(native.profile(name)),
                    'model_requests': 0, 'scope': 'Проверен SQL-запрос через MCP в отдельной 1С 8.3.27; экзаменационный прогон ещё не выполнялся.'}
     except Exception as error:
         write_json(evidence / 'transcript.json', transcript)

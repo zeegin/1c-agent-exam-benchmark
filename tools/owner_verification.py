@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from exam_bench.report import public_observation_errors
 from exam_bench.common import grading_fingerprint, utc
 from tools.community_results import (UPSTREAM, command, executable, github_identity,
                                      machine_snapshot, read, write, digest, check_id)
@@ -40,25 +41,6 @@ def complete(verification):
                 'sha256': fingerprint_id(verification['grader']['fingerprint'])}}
 
 
-def public_observation_errors(errors):
-    """Keep diagnosis useful without publishing arbitrary platform text or local paths."""
-    from exam_bench.grader import PROFILE
-    known_cases = set(PROFILE['cases'])
-    result = []
-    for case, error in sorted(errors.items()):
-        message = error.get('message', '') if isinstance(error, dict) else ''
-        if not isinstance(message, str):
-            message = ''
-        if ('Значение поля не соответствует установленному отбору' in message
-                and 'Регистр сведений: Спецификации; Поле: Период' in message):
-            reason = ('1С отклонила запись в регистр спецификаций: период записи не соответствует отбору. '
-                      'Сценарий не завершён; это само по себе не доказывает ошибку решения.')
-        else:
-            reason = 'Сценарий не завершился из-за ошибки наблюдения 1С; подробности сохранены в локальном протоколе.'
-        result.append({'scenario': case if case in known_cases else 'other', 'reason': reason})
-    return result
-
-
 def publish(record, folder, root, *, allow_incomplete=False):
     """Publish a new receipt, never edit or relabel an original contributor bundle."""
     if not record.get('owner_verification') or 'assessment' not in record or (record.get('errors') and not allow_incomplete):
@@ -73,7 +55,14 @@ def publish(record, folder, root, *, allow_incomplete=False):
                           for c in score['charges']],
               **{k: score[k] for k in ('score', 'score_upper_bound', 'grade', 'deductions')},
               'not_assessed': sum(s['status'] == 'not_assessed' for s in record['assessment']['statuses'].values()),
-              'infrastructure_errors': bool(record.get('errors')), 'comparison_eligible': False,
+              'infrastructure_errors': bool(record.get('errors')),
+              'comparison_eligible': bool(score.get('whole_catalogue_checked') and score.get('score') is not None
+                  and not record.get('errors') and record['owner_verification'].get('outcome') != 'incomplete'
+                  and all(s['status'] != 'not_assessed' for s in record['assessment']['statuses'].values())
+                  and all(r['verdict'] in ('pass','fail') for r in record['rules'])),
+              'demo_sections': record['gates'].get('demo_data', {}).get('sections', {}),
+              'calibration_sha256': record.get('calibration_sha256'), 'calibration_mode': record.get('calibration_mode'),
+              'grade_ms': record.get('grade_ms'),
               'gates': {k: v.get('status', 'passed' if v.get('passed') else 'failed')
                         for k, v in record['gates'].items()}}
     public.pop('downloads', None)

@@ -3,12 +3,11 @@
   "specification_check": "passed",
   "rules": 65,
   "rule_states": {
-    "partial_specification": 13,
-    "specified": 52
+    "specified": 65
   },
   "fixtures": 20,
-  "questions_open": 9,
-  "decimal_comparisons": 82,
+  "questions_open": 0,
+  "decimal_comparisons": 86,
   "source_hashes": "verified",
   "retained_source_xml_elements": "verified",
   "visual_qa": "recorded 4 pages",

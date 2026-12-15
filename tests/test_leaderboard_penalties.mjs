@@ -1,13 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-
-// Load the actual leaderboard helpers without booting the page or making network calls.
-let source = await readFile(new URL('../site/leaderboard.js', import.meta.url), 'utf8');
-source = source.replace("import {loadPenaltyMetadata, renderCharges} from './penalty-cards.js';", 'const loadPenaltyMetadata = async () => ({});');
-source = source.replace("import {estimateApiCost, API_PRICES} from './api-cost.js';", 'const estimateApiCost = () => null, API_PRICES = {};');
-source = source.replace(/\nload\(\);\s*$/, '\n');
-globalThis.document = {getElementById: () => ({addEventListener() {}}), querySelectorAll: () => []};
-const {penaltyPoints, penaltyLabel, comparePenalties} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+import {penaltyPoints, penaltyLabel, comparePenalties} from '../site/leaderboard.js';
 
 assert.equal(penaltyPoints({deductions: '10.25', score_upper_bound: 0}), 10.25);
 assert.equal(penaltyPoints({deductions: 0, charges: []}), 0);

@@ -196,7 +196,7 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
 
     def find(penalty, defect, why, evidence=None):
         findings.append({'penalty_id': penalty, 'defect_id': defect, 'reason': why, 'evidence': evidence or [],
-                         'proof_kind': 'query_parse' if defect.startswith('code.query.') else 'query_schema' if defect.startswith('query.') else 'code_sign' if defect.startswith('practice.') or defect in ('code.loop_reads', 'code.virtual_parameters', 'code.registrar_fields', 'code.order_by_date', 'pr.schedule_table', 'pr.base_main_table', 'pr.base_before_write') else 'runtime_error' if defect.startswith('code.') else 'requirement_verdict' if defect.startswith(('section.', 'requirement.', 'report.')) else 'static_metadata'})
+                         'proof_kind': 'query_parse' if defect.startswith('code.query.') else 'query_schema' if defect.startswith('query.') else 'code_sign' if defect.startswith(('practice.', 'code.loop_reads.', 'code.virtual_parameters.', 'code.unload.')) or defect in ( 'code.registrar_fields', 'code.order_by_date', 'pr.schedule_table', 'pr.base_main_table', 'pr.base_before_write') else 'runtime_error' if defect.startswith('code.') else 'requirement_verdict' if defect.startswith(('section.', 'requirement.', 'report.')) else 'static_metadata'})
         status[penalty] = {'status': 'violation', 'reason': why}
 
     def clean(penalty, why):
@@ -204,25 +204,32 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
 
     # Batch 1: from requirement verdicts.
     attestation = []
-    for section, penalty in SECTIONS.items():
+    for section, penalty in {**SECTIONS, 'G': None}.items():
         ids = [i for i, s in section_of.items() if s == section]
         got = [verdict[i] for i in ids if i in verdict]
-        if not got or (SECTION_BINDING.get(section) and not binding.get(SECTION_BINDING[section])):
+        if penalty and (not got or (SECTION_BINDING.get(section) and not binding.get(SECTION_BINDING[section]))):
             status[penalty] = {'status': 'not_assessed', 'reason': 'раздел не объявлен в привязках: отсутствие не доказано (A04)'}
             if section in CORE:
                 attestation.append(('not_attested', section))
             continue
         failed = [r for r in got if r['verdict'] == 'fail']
-        judged = [r for r in got if r['verdict'] in ('pass', 'fail')]
-        if judged and len(failed) == len(judged):
+        if penalty and ids and len(failed) == len(ids):
             find(penalty, 'section.' + section, 'все требования раздела не выполнены')
             if section in CORE:
                 attestation.append(('not_passed', section))
             continue
-        clean(penalty, 'раздел есть: часть требований выполнена')
+        if penalty:
+            if any(r['verdict'] == 'pass' for r in got):
+                clean(penalty, 'раздел есть: часть требований выполнена')
+            else:
+                status[penalty] = {'status': 'not_assessed', 'reason': 'не все требования проверены, отсутствие раздела не доказано (A04)'}
+                if section in CORE:
+                    attestation.append(('not_attested', section))
         causes = {}
         for r in failed:
-            cause = root_cause(r['id'])
+            # A positive observation on a successful posting cannot be caused by
+            # an exception on a different document in the same scenario.
+            cause = None if r.get('coverage') == 'recalculation_records' else root_cause(r['id'])
             if cause:
                 causes.setdefault(cause, []).append(r['id'])
                 continue
@@ -252,37 +259,56 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
         if unresolved_parameters and not bad and 'F1C-GEN12' not in status:
             status['F1C-GEN12'] = {'status': 'not_assessed', 'reason':
                 'структура табличного параметра неизвестна: проверка не установила наличие или отсутствие поля (%d запросов)' % len(unresolved_parameters)}
-        if not bad and not unseen:
+        if not bad:
             temp = sum(q['status'] == 'unresolved_temp_table' for q in checked)
-            clean('F1C-GEN12', 'платформа разобрала %d текстов запросов без ошибок; не проверено: %d собираемых из частей, %d со ссылкой на временную таблицу другого запроса'
-                  % (len(checked) - temp - len(unresolved_parameters), len(skipped), temp))
+            reason = ('платформа разобрала %d текстов запросов без ошибок; не проверено: %d собираемых из частей, %d со ссылкой на временную таблицу другого запроса, %d без ответа'
+                      % (sum(q['status'] == 'ok' for q in checked), len(skipped), temp, len(unseen)))
+            if temp or skipped or unseen or not checked:
+                status.setdefault('F1C-GEN12', {'status': 'not_assessed', 'reason': reason})
+            else:
+                clean('F1C-GEN12', reason)
     # М4.14, М4.15, М4.22, М4.24, М4.28, М7.9: the platform's reading of each parsed query (СхемаЗапроса) and the storage indexes.
     # One query place and one table (or outer-joined alias) is one defect; several items on it charge the smallest (A02).
     observed = observations.get(queries.CASE) or {}
-    if observed.get('checked') and 'storage' in observed:
-        found = queries.extract(src)[0]
-        parsed, unparsed, seen = 0, 0, set()
-        for item in observed['checked']:
-            if not item.get('schema'):
-                unparsed += item.get('error', '') == '' and item.get('index', -1) < len(found)
+    if queries.CASE in observations:
+        found, skipped = queries.extract(src)
+        per_line = Counter((q['file'], q['line']) for q in found)
+        parsed, seen, incomplete = 0, set(), set()
+        storage = [] if observed.get('storage_error') else observed.get('storage') or []
+        for index, item in queries.indexed_answers(observed, len(found)).items():
+            if item['error'] or item.get('schema_error'):
+                continue
+            where = found[index]
+            try:
+                incomplete.update(queryschema.limits(item.get('schema'), storage))
+                signs = queryschema.signs(item['schema'], storage)
+            except (AttributeError, KeyError, TypeError, ValueError):
                 continue
             parsed += 1
-            where = found[item['index']]
-            for sign in queryschema.signs(item['schema'], observed['storage']):
+            for sign in signs:
                 # Keep the original query index for syntax diagnostics and every other rule.
                 if sign['penalty'] in ('F1C-GEN15', 'F1C-GEN22') and external_connection_only(src / where['file']):
                     continue
-                key = (sign['penalty'], where['file'], where['line'], sign['detail'])
+                place = '%s:%d' % (where['file'], where['line'])
+                if per_line[where['file'], where['line']] > 1:
+                    place += '#%d' % item['index']
+                key = (sign['penalty'], place, sign['target'], sign['detail'])
                 if key in seen:
                     continue
                 seen.add(key)
-                find(sign['penalty'], 'query.%s:%d.%s' % (where['file'], where['line'], sign['target']), '%s:%d — %s' % (where['file'], where['line'], sign['detail']),
+                find(sign['penalty'], 'query.%s.%s' % (place, sign['target']), '%s:%d — %s' % (where['file'], where['line'], sign['detail']),
                      [{'file': where['file'], 'line': where['line'], 'text': sign['detail']}])
-        limits = 'платформа разобрала структуру %d запросов (не разобрано %d); виртуальные таблицы регистров бухгалтерии и расчёта и временные таблицы по индексам не проверяются' % (parsed, unparsed)
+        unparsed = len(found) - parsed + len(skipped)
+        limits = 'платформа разобрала структуру %d запросов (не разобрано %d)' % (parsed, unparsed)
         for penalty in ('F1C-GEN14', 'F1C-GEN15', 'F1C-GEN22', 'F1C-GEN24', 'F1C-GEN28', 'F1C-PR09'):
-            clean(penalty, 'признаков нет: ' + limits)
-    if 'F1C-GEN01' not in status and attestation == []:
+            if unparsed or not parsed or penalty in incomplete:
+                status.setdefault(penalty, {'status': 'not_assessed', 'reason': limits + ', неполные данные схемы или индексов'})
+            else:
+                clean(penalty, 'признаков нет: ' + limits)
+    if section_of and not attestation and all(verdict.get(i, {}).get('verdict') == 'pass' for i in section_of):
         clean('F1C-GEN01', 'невыполненных требований нет')
+    else:
+        status.setdefault('F1C-GEN01', {'status':'not_assessed', 'reason':'не все требования проверены или нарушение учтено по первопричине'})
 
     # Items proved by requirements: no violation when every linked requirement passed on the control data.
     linked = {}
@@ -293,19 +319,19 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
         if status.get(penalty, {}).get('status') == 'violation':
             continue
         verdicts = [verdict[r]['verdict'] for r in rids if r in verdict]
-        if verdicts and all(v == 'pass' for v in verdicts):
+        if len(verdicts) == len(rids) and all(v == 'pass' for v in verdicts):
             clean(penalty, 'на контрольных данных выполнены требования ' + ', '.join(rids))
         elif verdicts:
             status.setdefault(penalty, {'status': 'not_assessed', 'reason': 'связанные требования не оценены или упали на ошибке в коде: ' + ', '.join(rids)})
 
-    # М4.5: posting takes data from registers. The «manual» case adds a register entry with no source document before a
-    # sale; BU02 checks the sale's cost and balance count it. If BU02 fails while the cost without a manual entry is
-    # right (BU13, BU14), posting ignores what is only in the register. Reports are not checked this way.
+    # М4.5: the observed cost must match the receipt alone (60 / 2), with
+    # ordinary sale controls passing. An arbitrary BU02 failure proves no cause.
     got = {r: verdict[r]['verdict'] for r in ('BU02', 'BU13', 'BU14') if r in verdict}
-    if got.get('BU02') == 'fail' and got.get('BU13') == 'pass' and got.get('BU14') == 'pass' and not root_cause('BU02'):
+    if (got.get('BU02') == 'fail' and got.get('BU13') == 'pass' and got.get('BU14') == 'pass'
+            and not root_cause('BU02') and verdict['BU02'].get('reason') == 'manual.receipt_only_cost'):
         find('F1C-GEN05', 'requirement.BU02', 'проведение не учитывает запись регистра, введённую ручной операцией: себестоимость без неё верна (BU13, BU14), с ней — нет (BU02)')
     elif got.get('BU02') == 'pass':
-        clean('F1C-GEN05', 'проведение учитывает запись регистра, введённую ручной операцией (BU02); отчёты так не проверяются')
+        clean('F1C-GEN05', 'проведение учитывает запись регистра, введённую ручной операцией и отчёт о продаже согласуется с движениями (BU02)')
     else:
         status.setdefault('F1C-GEN05', {'status': 'not_assessed', 'reason': 'BU02 не выполнено по другой причине или не оценено'})
 
@@ -404,7 +430,10 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
 
     # М8 business processes and М7.10, М7.12 recalculations, by metadata: only where the ticket makes the rule applicable.
     applies = {item['id']: item['applicability'] for item in catalogue['items']}
-    for penalty, (state, why) in {**business_processes(src), **recalculations(src)}.items():
+    has_routes = any(pid.startswith('F1C-BP') and scope in ('applicable', 'conditional')
+                     for pid, scope in applies.items())
+    routes = business_processes(src) if has_routes else {}
+    for penalty, (state, why) in {**routes, **recalculations(src)}.items():
         if penalty == 'F1C-PR10' and policy.get('recalculation', {}).get('current_task_mode') == 'prohibited':
             status[penalty] = {'status': 'not_assessed', 'reason': 'билет запрещает перерасчёты; требования их настройки неприменимы'}
             continue
@@ -419,9 +448,11 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
 
     # М4.25: a query result unloaded to a value table only to be walked once (Выбрать() walks it without the table).
     unloads = unloaded_once(src)
-    for f, n, var in unloads:
-        find('F1C-GEN25', 'code.unload.%s:%d' % (f, n), 'результат запроса выгружается в таблицу значений %s только для одного перебора: %s:%d' % (var, f, n),
-             [{'file': f, 'line': n, 'text': var + ' = ….Выполнить().Выгрузить()'}])
+    unload_places = Counter((f, n) for f, n, _, _ in set(unloads))
+    for f, n, var, column in dict.fromkeys(unloads):
+        place = f'{f}:{n}' + ('.' + str(column) if unload_places[f, n] > 1 else '')
+        find('F1C-GEN25', 'code.unload.' + place, 'результат запроса выгружается в таблицу значений %s только для одного перебора: %s:%d' % (var, f, n),
+             [{'file': f, 'line': n, 'column': column, 'text': var + ' = ….Выполнить().Выгрузить()'}])
     if not unloads:
         clean('F1C-GEN25', 'выгрузок результата запроса только ради одного перебора нет')
 
@@ -702,15 +733,18 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
     def first(items):
         return '; '.join('%s:%d' % (f, n) for f, n, _ in items[:3]) + (' и ещё %d' % (len(items) - 3) if len(items) > 3 else '')
     if signs['loop_reads']:
-        find('F1C-GEN20', 'code.loop_reads', 'данные базы читаются в цикле по записям: ' + first(signs['loop_reads']), where(signs['loop_reads']))
+        for f, n, text, column in dict.fromkeys(signs['loop_reads']):
+            find('F1C-GEN20', f'code.loop_reads.{f}:{n}:{column}', f'данные базы читаются в цикле по записям: {f}:{n}:{column}',
+                 [{'file': f, 'line': n, 'column': column, 'text': text}])
     elif signs['unknown_loop_reads']:
         status['F1C-GEN20'] = {'status': 'not_assessed', 'reason': 'тип промежуточного значения не установлен: ' + first(signs['unknown_loop_reads'])}
     else:
         clean('F1C-GEN20', 'запросов и чтений регистров в циклах по данным не найдено')
     virtual = signs['empty_virtual_parameters'] + signs['where_on_dimension']
     if virtual:
-        find('F1C-GEN21', 'code.virtual_parameters', 'параметры виртуальной таблицы не заданы или заменены условием ГДЕ: '
-             + '; '.join('%s:%d %s' % (f, n, t) for f, n, t in virtual[:3]), where(virtual))
+        for f, n, text, (literal, offset) in dict.fromkeys(virtual):
+            find('F1C-GEN21', f'code.virtual_parameters.{f}:{n}.{literal}.{offset}',
+                 f'параметры виртуальной таблицы не заданы или заменены условием ГДЕ: {f}:{n} {text}', where([(f, n, text)]))
     else:
         clean('F1C-GEN21', 'у виртуальных таблиц заданы параметры, отборы по измерениям не вынесены в ГДЕ')
     if binding.get('pr'):
@@ -723,28 +757,44 @@ def assess(rules, src, binding, requirements, starter, catalogue, policy, gates=
                  + first(signs['calculation_main_table']), where(signs['calculation_main_table']))
         else:
             clean('F1C-PR08', 'база получается механизмом регистра расчёта или основная таблица не читается')
-    if 'PR14' not in section_of:
+    if 'PR14' not in section_of or policy.get('recalculation', {}).get('current_task_mode') != 'prohibited':
         status['F1C-PR11'] = {'status': 'not_assessed', 'reason': 'билет не запрещает перерасчёты'}
     elif verdict.get('PR14', {}).get('verdict') == 'fail':
         # The same defect as a failed Т4.14 (no recalculations): one penalty, the smallest applicable.
-        find('F1C-PR11', 'requirement.PR14', 'подтверждено нарушение запрета использования перерасчётов (Т4.14)')
-    elif signs['recalculations'] or verdict.get('PR14', {}).get('verdict') == 'inconclusive':
-        status['F1C-PR11'] = {'status': 'not_assessed', 'reason': 'наличие объекта не доказывает использование перерасчётов; runtime-доказательство пока не получено (A08)'}
+        proof = verdict['PR14'].get('reason') if verdict['PR14'].get('coverage') == 'recalculation_records' else None
+        find('F1C-PR11', 'requirement.PR14', proof or 'подтверждено нарушение запрета использования перерасчётов (Т4.14)')
+    elif signs['recalculations'] or verdict.get('PR14', {}).get('verdict') != 'pass':
+        status['F1C-PR11'] = {'status': 'not_assessed', 'reason': 'Использование перерасчётов не установлено. Одного наличия объекта недостаточно (A08).'}
     else:
         clean('F1C-PR11', 'перерасчётов нет')
 
     # Practices of the examiner and of the course (owner decision A24): each violation is charged under its ATT83PL item.
-    practices = {k: {'status': st, 'reason': why} for k, (st, why) in {**examiner_signs(src), **course_signs(src), **standard_signs(src)}.items()} if src and Path(src).is_dir() else {}
+    schedule_places = []
+    practices = {k: {'status': st, 'reason': why} for k, (st, why) in {**examiner_signs(src, schedule_places), **course_signs(src), **standard_signs(src)}.items()} if src and Path(src).is_dir() else {}
     for practice, penalty in PRACTICE_PENALTIES.items():
         if (practices.get(practice) or {}).get('status') == 'violation':
+            if practice == 'EXM02':
+                for f, n, alias in dict.fromkeys(schedule_places):
+                    find(penalty, f'practice.EXM02.{f}:{n}.{alias}', f'данные графика без отбора по регистратору: {f}:{n} {alias}',
+                         where([(f, n, alias)]))
+                continue
             find(penalty, 'practice.' + practice, practices[practice]['reason'])
 
     for item in catalogue['items']:
         if item['applicability'] in ('applicable', 'conditional'):
             status.setdefault(item['id'], {'status': 'not_assessed', 'reason': 'детектор ещё не реализован'})
+    # Keep the experiment visible independently of static findings. A second proof
+    # of the same locking defect must not incur another deduction.
+    from . import stock_race
+    race = stock_race.evaluate(observations.get('stock_race'))
+    if race['verdict'] == 'fail' and status.get('F1C-GEN29', {}).get('status') != 'violation':
+        find('F1C-GEN29', 'locks.concurrent_posting', 'Два сеанса проведения — ' + race['outcome'],
+             [{'case': 'stock_race', 'outcome': race['outcome']}])
+        findings[-1]['proof_kind'] = 'runtime_error'
     score = score_bound(findings, catalogue, policy)
     gates_out = {'core': 'not_passed' if any(a == 'not_passed' for a, _ in attestation) else 'not_attested' if attestation else 'passed',
                  'core_sections': {s: a for a, s in attestation},
+                 'stock_race': race,
                  'locks': 'violated' if status.get('F1C-GEN29', {}).get('status') == 'violation' else 'passed',
                  'mechanisms': 'violated' if mechanism_failed else 'no_violation_found'}
     if gates_out['core'] == 'not_passed':

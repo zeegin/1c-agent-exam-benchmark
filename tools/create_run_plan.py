@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from exam_bench.common import digest,tree_manifest
-from exam_bench.preflight import validate_plan,verify_calibration,verify_model_probe
+from exam_bench.preflight import validate_plan,verify_calibration,verify_plan_client
 from exam_bench.harness import profile_path,PROFILE_FILES
 from exam_bench.materials import delivery_metadata
 from exam_bench.runtime import machine_identity, require_execution_mode
@@ -27,10 +27,10 @@ def main():
     a.timeout=execution_policy['series'][a.series]['solve_timeout_seconds']
     if out.exists():raise FileExistsError(out)
     c=json.loads(Path(a.calibration).read_text(encoding='utf-8'));verify_calibration(c)
-    if not a.model_probe and a.model not in c['models_probed']:raise ValueError('Selected model has no accepted native probe; no fallback')
     version=subprocess.run([a.client,'--version'],capture_output=True,text=True,check=True).stdout.strip()
     if version.startswith('codex-cli '):client,client_version='codex',version.removeprefix('codex-cli ')
-    else:raise ValueError('Portable execution requires Codex CLI')
+    elif version.endswith(' (Claude Code)'):client,client_version='claude',version.removesuffix(' (Claude Code)')
+    else:raise ValueError('Не удалось определить версию Codex или Claude Code. Обновите клиент.')
     task=ROOT/'tasks/1c-platform-official-sample'
     plan={'schema_version':1,'run_id':a.run_id,'client':client,'client_version':client_version,'machine':machine_identity(),
           'model':a.model,'reasoning_effort':a.reasoning,'billing_channel':a.channel,'harness':a.harness,
@@ -45,7 +45,10 @@ def main():
           'implementation_files':{'exam_bench/'+f.name:digest(f) for f in sorted((ROOT/'exam_bench').glob('*.py'))}}
     if a.deadline:plan['deadline_disclosed']=True
     if a.model_probe:
-        plan['model_probe_ref']=a.model_probe;verify_model_probe(plan)
+        plan['model_probe_ref']=a.model_probe
+    warning = verify_plan_client(plan, a.client, c)
+    if warning:
+        print(warning, file=sys.stderr)
     if a.runtime_probe:plan['runtime_probe_ref']=a.runtime_probe
     if a.harness=='unica-0.12.3':
         from exam_bench.preflight import verify_runtime_capability

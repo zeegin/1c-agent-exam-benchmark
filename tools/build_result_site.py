@@ -27,6 +27,18 @@ def read(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
+def result_catalog(root):
+    """Current shipped catalogue, not a claim about how a historical run was built."""
+    root = Path(root)
+    agents_path, harness_dir = root / 'profiles/agents.json', root / 'harnesses'
+    if not agents_path.is_file() or not harness_dir.is_dir():
+        return None
+    agents = read(agents_path)['agents']
+    return {'agents': {name: {'models': [model['id'] for model in spec['models']]}
+                       for name, spec in agents.items()},
+            'harnesses': ['none'] + sorted(read(path)['id'] for path in harness_dir.glob('*.json'))}
+
+
 def inside(root, relative):
     path = (root / relative).resolve()
     if not path.is_relative_to(root.resolve()):
@@ -160,7 +172,7 @@ def posting_failure(evaluation):
 
 
 PAGES = ('index.html', 'results.html', 'leaderboard.html', 'checks.html', 'inputs.html')
-SCRIPTS = ('style.css', 'nav.js', 'local.js', 'submit.js', 'harness-prompt.js', 'harness-versions.js', 'measure.js', 'results.js', 'leaderboard.js', 'api-cost.js', 'checks.js', 'scoring-display.js', 'inputs.js', 'penalty-cards.js', 'source-viewer.js')
+SCRIPTS = ('style.css', 'nav.js', 'local.js', 'submit.js', 'harness-prompt.js', 'harness-versions.js', 'measure.js', 'results.js', 'leaderboard.js', 'api-cost.js', 'checks.js', 'scoring-display.js', 'inputs.js', 'penalty-cards.js', 'source-viewer.js', 'result-catalog.js')
 SITE_FILES = PAGES + SCRIPTS
 RULEBOOK_INPUTS = {'ledger': 'ledger.json', 'decisions': 'decisions.json', 'examiner': 'examiner.json',
                    'course': 'chistov.json', 'standards': 'standards.json'}
@@ -335,6 +347,10 @@ def build(root=ROOT, output=None, catalogue_only=False):
             if script.is_file():
                 script.write_text(script.read_text(encoding='utf-8').replace(
                     "'./penalty-cards.js'", f"'./penalty-cards.js?v={digest(presenter)[:12]}'"), encoding='utf-8')
+    result_catalog_script, leaderboard = stage / 'result-catalog.js', stage / 'leaderboard.js'
+    if result_catalog_script.is_file() and leaderboard.is_file():
+        leaderboard.write_text(leaderboard.read_text(encoding='utf-8').replace(
+            "'./result-catalog.js'", f"'./result-catalog.js?v={digest(result_catalog_script)[:12]}'"), encoding='utf-8')
     versions = stage / 'harness-versions.js'
     measure = stage / 'measure.js'
     if versions.is_file() and measure.is_file():
@@ -356,6 +372,7 @@ def build(root=ROOT, output=None, catalogue_only=False):
     checks = checks_export(root, config)
     write_json(stage / 'checks.json', checks)
     write_json(stage / 'penalty-info.json', penalty_metadata(checks))
+    write_json(stage / 'result-catalog.json', result_catalog(root))
     write_json(stage / 'inputs.json', inputs_export(root, config, stage, catalogue_only))
     from tools.demo_runner import export as export_demo
     export_demo(root, stage)

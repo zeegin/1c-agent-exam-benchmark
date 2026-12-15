@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-// Exercise the page's actual filtering helpers without booting the server.
-let source = await readFile(new URL('../site/leaderboard.js', import.meta.url), 'utf8');
-source = source.replace("import {loadPenaltyMetadata, renderCharges} from './penalty-cards.js';", 'const loadPenaltyMetadata = async () => ({});');
-source = source.replace("import {estimateApiCost, API_PRICES} from './api-cost.js';", 'const estimateApiCost = () => null, API_PRICES = {};');
-source = source.replace(/\nload\(\);\s*$/, '\n');
+import {limitKey, limitLabel, limitOptions, matchesLimit, filtersMatch, fillLimitFilter, fromCommunity, fromLocal} from '../site/leaderboard.js';
+
 const controls = Object.fromEntries(['agent', 'model', 'harness', 'limit'].map(k => ['f-' + k, {
   value: '', options: [], addEventListener() {},
   replaceChildren(...children) { this.options = children; this.value = children[0]?.value || ''; },
@@ -15,9 +12,6 @@ globalThis.document = {
   querySelectorAll() { return []; },
   createElement(tag) { return {tag, value: '', textContent: ''}; },
 };
-const {limitKey, limitLabel, limitOptions, matchesLimit, filtersMatch, fillLimitFilter, fromCommunity, fromLocal} =
-  await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
-
 assert.equal(limitKey(null), 'unknown');
 assert.equal(limitKey(undefined), 'unknown');
 assert.equal(limitKey(0), 'unknown');
@@ -64,3 +58,24 @@ const css = await readFile(new URL('../site/style.css', import.meta.url), 'utf8'
 assert.match(css, /\.filters \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 assert.match(css, /\.filters \.mobile-sort \{ display: flex; grid-column: auto;/);
 assert.match(css, /\.filters \.why \{ grid-column: auto;/);
+
+const {rankPlaces, comparisonReason, scoreLabel} = await import('../site/leaderboard.js');
+const {scoreText} = await import('../site/local.js');
+for (const label of [scoreLabel,scoreText]) {
+  assert.equal(label({score_upper_bound:'-1.5'}),'не выше -1,5 из 5');
+  assert.equal(label({score:'-1.5'}),'-1,5 из 5');
+  assert.equal(label({}),'—');
+  assert.equal(label({score_upper_bound:0}),'не выше 0 из 5');
+}
+const candidate = (id,score,limit=1800) => fromCommunity({id,verification:'repository_owner',grader_revision_sha256:'rev',
+  conditions:{solve_timeout_seconds:limit,network_profile:'open-book_shell',statement_sha256:'task',starter_dt_sha256:'starter',execution_policy_sha256:'policy'},
+  measurement:{environment:{isolation:'macos'}},result:{score,comparison_eligible:true,not_assessed:0,platform:'8.3',infrastructure_errors:false}});
+const a=candidate('a','3.5'), b=candidate('b','4'), c=candidate('c','3',3600);
+assert.deepEqual([...rankPlaces([a,b,c])].sort(),[['a',2],['b',1],['c',1]]);
+for (const diff of [{comparison_eligible:false},{comparison_eligible:undefined},{score:null},{score:''},{score:'bad'},{infrastructure_errors:true},{not_assessed:1}]) {
+  const x={...a,e:{...a.e,...diff}};
+  assert.ok(comparisonReason(x));
+  assert.equal(rankPlaces([x]).size,0);
+}
+for (const x of [{...a,regrade:[{id:'grader_changed'}]},{...a,local:true},{...a,verification:'repository_owner_incomplete'}, {...a,env:{}}])
+  assert.equal(rankPlaces([x]).size,0);

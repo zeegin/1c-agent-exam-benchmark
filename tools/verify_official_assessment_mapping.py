@@ -31,10 +31,12 @@ def main():
     check(sha(policy_path) == m['owner_policy']['sha256'], 'Owner policy drift')
     check(policy['policy_id'] == m['owner_policy']['id'], 'Wrong policy version')
     check(policy['range_selection'] == 'minimum', 'Owner minimum-penalty policy (A01, v4) not applied')
-    check(not policy['is_official_1c_policy'] and not m['owner_policy']['integrated_into_grader'], 'False official/integrated policy claim')
+    check(not policy['is_official_1c_policy'] and m['owner_policy']['integrated_into_grader'] and policy['status']=='integrated_partial_coverage', 'False official/integrated policy claim')
     check(policy['overlap']['different_penalty_ids_for_same_defect'] == 'smallest_applicable', 'One defect must yield one penalty (A02, v4)')
     check(policy['overlap']['counting_unit'] == 'defect_id', 'Unexpected counting unit')
     check(policy['overlap']['repeated_observations_of_same_pair'] == 'one_penalty_instance', 'Test repetition multiplies penalties')
+    check(m['scoring']['deduction_policy']==policy['range_selection'] and m['scoring']['overlap_policy']==policy['overlap'], 'Crosswalk policy drift')
+    check(m['scoring']['bonus_policy']==policy['bonus_policy'] and m['scoring']['score_limits']==policy['score_clamping'], 'Crosswalk score limits differ')
     intervals = policy['grade_intervals']
     check(m['scoring']['grade_intervals'] == intervals, 'Threshold policy drift')
     def classify(value):
@@ -61,7 +63,7 @@ def main():
     check(set(policy['recalculation']['modes']) == {'required', 'prohibited', 'not_specified'}, 'Missing ticket mode')
     check(policy['recalculation']['current_task_mode'] == 'prohibited', 'Wrong recalculation mode for selected task')
     execution_policy = json.loads((ROOT / 'profiles/ai-exam-execution-policy.json').read_text())
-    check(policy['execution_budget']['series'] == {k: v['solve_timeout_seconds'] for k, v in execution_policy['series'].items()} == {'exam': 18000, 'fast': 1800}, 'Wrong AI time series (A09, v3)')
+    check(policy['execution_budget']['series'] == {k: v['solve_timeout_seconds'] for k, v in execution_policy['series'].items()} == {'exam': 18000, 'fast': 1800, 'hour1': 3600, 'hour2': 7200, 'hour3': 10800}, 'Wrong AI time series (A09, v3)')
     check(execution_policy['maximum_ai_solve_timeout_seconds'] == 18000, 'Wrong upper time limit')
     check(execution_policy['human_exam_minutes'] == 300, 'Human exam limit changed')
     source = ROOT / 'sources/1c/ATT83PL.txt'
@@ -151,7 +153,7 @@ def main():
     print(json.dumps({'status': 'passed', 'penalties': 75, 'categories': dict(counts),
                       'applicability': dict(Counter(i['applicability'] for i in items)),
                       'owner_grade_examples_verified': len(examples),
-                      'owner_decisions_resolved': 7,
+                      'owner_decisions_resolved': sum(q['state']=='resolved' for q in m['open_issues']),
                       'remaining_open_issues': sum(i['state'] == 'open' for i in m['open_issues']),
                       'partially_resolved_issues': sum(i['state'] == 'partially_resolved' for i in m['open_issues']),
                       'automatic_penalties': 0, 'solution_tests_executed': 0}, ensure_ascii=False))

@@ -4,7 +4,7 @@
  "task_id": "1c-platform-official-sample",
  "ready": false,
  "ai_judge": false,
- "scope": "Curator crosswalk, not executable official grading",
+ "scope": "Active scoring policy and catalogue. planned_check and current_coverage describe the historical pilot, not current detector readiness. See rules/1c-specialist-platform/rules.json for current stand checks.",
  "source": {
   "url": "https://static.1c.ru/rus/partners/training/files/ATT83PL.rtf?356jhteyner67j340=",
   "official_index": "https://1c.ru/spec/questions.htm",
@@ -15,7 +15,7 @@
  "pinned_inputs": {
   "grader_path": "private/snapshots/pilot-grader.py.txt",
   "grader_revision": "d30b6b6f0bb99f86bd2c5e9001668f51f165f08d",
-  "rules_sha256": "1df289caf29fc12e0fcf31e8eb424d7b7b57d5f281617a7b84b07c029dc48777",
+  "rules_sha256": "09c893bc36ca085dcc3d22887c430a93195bd99a697dd30de235073604c4cce7",
   "grader_sha256": "25e715aeb2439baf0d111ceb967e226229a5231fd17fcf1ce271bd9b9a7c5980"
  },
  "definitions": {
@@ -29,9 +29,9 @@
   "enabled": false,
   "initial_points": "5",
   "deductions_across_sections_are_combined": true,
-  "deduction_policy": "interval",
-  "bonus_policy": "unresolved",
-  "score_limits": "unresolved",
+  "deduction_policy": "minimum",
+  "bonus_policy": "not_awarded",
+  "score_limits": "none",
   "numeric_thresholds": [
    "2.2",
    "3.5",
@@ -40,12 +40,12 @@
   "threshold_boundary_policy": "half_open_as_in_document",
   "missing_core_section_gate": "required",
   "historical_results_rewritten": false,
-  "reason": "Owner choices fixed; full detector calibration, coverage and remaining readiness questions unresolved",
+  "reason": "Full-ticket scoring disabled pending coverage. Confirmed deductions yield an upper bound.",
   "overlap_policy": {
-   "different_penalty_ids_for_same_defect": "largest_applicable",
+   "different_penalty_ids_for_same_defect": "smallest_applicable",
    "counting_unit": "defect_id",
    "repeated_observations_of_same_pair": "one_penalty_instance",
-   "scope": "One defect yields one penalty: the applicable catalogue item with the largest maximum. Test count is evidence, not a multiplier."
+   "scope": "One defect yields one penalty: the applicable catalogue item with the smallest minimum, charged at its minimum. Test count is evidence, not a multiplier."
   },
   "grade_intervals": [
    {
@@ -168,7 +168,7 @@
    ],
    "consequence": "absence_of_any_core_section_means_exam_failure",
    "state": "not_implemented",
-   "limits": "Отсутствие доказано — не прошёл; unsupported binding без пути наблюдения — не аттестован, отсутствие не установлено. A04 решён владельцем; реализация впереди.",
+   "limits": "При полном наблюдении отказ по каждому требованию доказывает отсутствие раздела. Если нет успешных проверок и наблюдения неполны, раздел не аттестован. Учитываются доказанные нарушения.",
    "owner_unverifiable_section_policy": "not_attested"
   },
   {
@@ -206,7 +206,7 @@
    ],
    "consequence": "official_environment_requirement",
    "state": "not_implemented",
-   "limits": "Пилот заменяет startup и не проверяет веб-клиент."
+   "limits": "Компиляция в тонком и веб-клиенте проверяется на чистой базе. Полный интерфейс не проверен. Неопределённый сбой платформы не доказывает ошибку решения."
   },
   {
    "id": "F1C-GATE-LOCKS",
@@ -230,7 +230,7 @@
    "linked_rule_ids": [],
    "consequence": "exam_procedure_requirement",
    "state": "owner_time_policy_specified",
-   "limits": "Человек 5 часов; ИИ 30 минут на решение. Старые 900-секундные попытки не переписываются.",
+   "limits": "Основная серия 5 часов, быстрая 30 минут. Лимиты 1, 2 и 3 часа сравниваются отдельно. Исторические попытки сохраняют исходные лимиты.",
    "owner_ai_timeout_seconds": 1800
   },
   {
@@ -277,7 +277,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -379,7 +379,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -422,7 +422,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -465,7 +465,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -505,7 +505,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -545,7 +545,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -589,7 +589,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -630,7 +630,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -671,7 +671,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -713,7 +713,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -761,7 +761,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -811,7 +811,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -913,7 +913,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -955,7 +955,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -997,7 +997,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1033,7 +1033,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1078,7 +1078,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [],
@@ -1114,7 +1114,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1153,7 +1153,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1192,7 +1192,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1228,7 +1228,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1264,7 +1264,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1300,7 +1300,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -1345,7 +1345,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1381,7 +1381,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1417,7 +1417,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [],
@@ -1453,7 +1453,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1498,7 +1498,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [],
@@ -1534,7 +1534,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [],
@@ -1570,7 +1570,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1611,7 +1611,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1653,7 +1653,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [],
@@ -1689,7 +1689,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [],
@@ -1726,7 +1726,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1784,7 +1784,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1826,7 +1826,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -1865,7 +1865,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1907,7 +1907,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -1961,7 +1961,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2003,7 +2003,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2061,7 +2061,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2101,7 +2101,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -2140,7 +2140,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2179,7 +2179,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -2218,7 +2218,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -2257,7 +2257,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2297,7 +2297,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2339,7 +2339,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2380,7 +2380,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2436,7 +2436,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2478,7 +2478,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2518,7 +2518,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -2558,7 +2558,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2599,7 +2599,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2639,7 +2639,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2679,7 +2679,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2718,7 +2718,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -2757,7 +2757,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -2801,7 +2801,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2845,7 +2845,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -2889,7 +2889,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -2930,7 +2930,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -2969,7 +2969,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -3007,7 +3007,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -3045,7 +3045,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
    "linked_rule_ids": [
@@ -3086,7 +3086,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3124,7 +3124,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3162,7 +3162,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3200,7 +3200,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3238,7 +3238,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3276,7 +3276,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3314,7 +3314,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3352,7 +3352,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3390,7 +3390,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
    "linked_rule_ids": [
@@ -3428,7 +3428,7 @@
     "unit": "points",
     "automatic_eligible": false,
     "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
-    "charge_under_owner_policy": "interval_min_max_after_applicability_and_violation_proved"
+    "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
    "linked_rule_ids": [
@@ -3457,22 +3457,22 @@
   {
    "id": "A01",
    "title": "Диапазоны штрафов",
-   "boundary": "Штраф с диапазоном учитывается интервалом: минимум и максимум диапазона. Итоговый балл — интервал «от–до»; несдача доказана, только если весь интервал ниже 2,2.",
+   "boundary": "Штраф с диапазоном начисляется по нижней границе диапазона. Решение владельца от 12.10.2026: везде применяется минимальный штраф.",
    "state": "resolved",
    "original_boundary": "Нужно правило выбора тяжести для всех диапазонов; нельзя молча брать минимум, максимум или середину.",
    "resolution_authority": "benchmark_owner",
-   "policy_id": "owner-scoring-policy-v3",
+   "policy_id": "owner-scoring-policy-v4",
    "previous_boundary": "Любой применимый диапазон берём по максимуму.",
    "type": "follows_document"
   },
   {
    "id": "A02",
    "title": "Повторный штраф за один дефект",
-   "boundary": "Один дефект — один штраф: из применимых пунктов перечня берётся наибольший. Документ этот случай не регулирует.",
+   "boundary": "За один дефект берётся наименьший применимый штраф. Для GEN20, GEN21, GEN15, GEN25, PR09 независимые места учитываются отдельно. Повторы одного места и причины объединяются.",
    "state": "resolved",
    "original_boundary": "Штрафы по разделам складываются, но гранулярность ошибки и сочетание общего и специального штрафа не определены. Нужны идентификатор дефекта и согласованные правила совместимости.",
    "resolution_authority": "benchmark_owner",
-   "policy_id": "owner-scoring-policy-v3",
+   "policy_id": "owner-scoring-policy-v4",
    "previous_boundary": "Разные применимые штрафы за один дефект складываются; повтор наблюдения одной пары defect_id + penalty_id не создаёт новый штраф.",
    "type": "stand_rule"
   },
@@ -3490,11 +3490,11 @@
   {
    "id": "A04",
    "title": "Отсутствие обязательного раздела",
-   "boundary": "Раздел, который стенд не может наблюдать, — «не аттестовано», а не отсутствие раздела. Доказанное отсутствие — несдача, как в документе.",
+   "boundary": "Отсутствие по результатам проверок доказано только при fail всех требований раздела. Если нет pass и наблюдения неполны, раздел не аттестован. Доказанные нарушения учитываются отдельно.",
    "state": "resolved",
    "original_boundary": "Отсутствие OU/BU/PR даёт несдачу. Часть ошибок или unsupported binding не доказывают отсутствие раздела; нужны конкретные критерии отсутствия.",
    "resolution_authority": "benchmark_owner",
-   "policy_id": "owner-scoring-policy-v3",
+   "policy_id": "owner-scoring-policy-v4",
    "previous_boundary": "Отсутствующий обязательный раздел не проходит; непроверяемый обязательный раздел не аттестован с причиной required_section_unverifiable. Unsupported binding не доказывает отсутствие.",
    "type": "stand_rule"
   },
@@ -3544,23 +3544,23 @@
   {
    "id": "A09",
    "title": "Среда и материалы",
-   "boundary": "Две серии по времени: основная — 5 часов, как у человека; быстрая — 30 минут для дешёвых сравнений. Два режима материалов: закрытая сеть и открытая сеть с журналом. Харнес — часть испытуемого стека. Серии и режимы не смешиваются. Собеседование не воспроизводится: штраф М4.26 на стенде не применяется.",
+   "boundary": "Основная серия длится 5 часов, быстрая — 30 минут. Лимиты 1, 2 и 3 часа образуют отдельные серии. Режим открытой сети с журналом обозначен open-book_shell. Закрытая сеть пока не реализована. Харнес — часть испытуемого стека. Серии и режимы не смешиваются. Собеседование не воспроизводится, штраф М4.26 не применяется.",
    "state": "resolved",
    "original_boundary": "Официальные пять часов, ограничения материалов и защита отличаются от 900-секундного open-book пилота. Проверка по критериям качества не делает такой пилот воспроизведением процедуры экзамена.",
    "resolution_authority": "benchmark_owner",
-   "policy_id": "owner-scoring-policy-v3",
+   "policy_id": "owner-scoring-policy-v4",
    "previous_boundary": "Время определено владельцем: ИИ 30 минут, человек 5 часов. Материалы, среда и собеседование остаются отдельными аспектами; старые 900-секундные результаты сохранены.",
    "type": "deviation"
   },
   {
    "id": "A10",
    "title": "Демонстрационные данные",
-   "boundary": "Демонстрационные данные обязательны (М4.32). Агент объявляет в binding.json серверную процедуру заполнения; стенд вызывает её в чистой базе. Нет процедуры, ошибка или ни одного проведённого документа — штраф М4.32.",
+   "boundary": "Демонстрационные данные обязательны (М4.32). Агент объявляет в binding.json серверную процедуру заполнения; стенд вызывает её в чистой базе. Нет процедуры, ошибка или ни одного проведённого документа — штраф М4.32. Недостающие разделы отражаются без дополнительного штрафа.",
    "state": "resolved",
    "previous_boundary": "Текущий протокол сдаёт исходники/binding, а судья сам создаёт fixtures. Для GEN32 требуется отдельный формат данных участника; отсутствие в новом формате нельзя штрафовать задним числом.",
    "type": "follows_document",
    "resolution_authority": "benchmark_owner",
-   "policy_id": "owner-scoring-policy-v3"
+   "policy_id": "owner-scoring-policy-v4"
   },
   {
    "id": "A11",
@@ -3596,10 +3596,10 @@
  "owner_policy": {
   "path": "private/owner-scoring-policy.json",
   "id": "owner-scoring-policy-v4",
-  "sha256": "d26d534bb838ab1b5facb7bc033ca8ec40912133baadcdbad83b27fc577905f5",
+  "sha256": "474d792c32f1dd7ccb5a23366c9abfa3081b6ca7def44276aaad89b8457b3e89",
   "authority": "benchmark_owner",
   "is_official_1c_policy": false,
-  "integrated_into_grader": false
+  "integrated_into_grader": true
  },
  "rule_index": {
   "G01": {

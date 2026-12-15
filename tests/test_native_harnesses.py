@@ -22,6 +22,16 @@ class NativeHarness(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     native.verify('test')
                 write_json(package.parent / 'capability.json', {'accepted': True, 'profile_sha256': digest(profile)})
+                with self.assertRaises(ValueError):
+                    native.verify('test')
+                evidence=package.parent/'probe-evidence.json'
+                for row in ({'tools':['read']}, {'skills':['parser']}, {'skill':'parser','exit_code':1}):
+                    write_json(evidence,[row])
+                    write_json(package.parent/'capability.json',{'accepted':True,'profile_sha256':digest(profile),'evidence_sha256':digest(evidence)})
+                    with self.assertRaises(ValueError):
+                        native.verify('test')
+                write_json(evidence,[{'tool':'read','response':{'value':'ok'}}])
+                write_json(package.parent/'capability.json',{'accepted':True,'profile_sha256':digest(profile),'evidence_sha256':digest(evidence)})
                 self.assertEqual(native.verify('test'), package.parent)
                 write_json(root / '.local/harnesses/portable.json', {'test': {**value, 'command': 'different.exe'}})
                 with self.assertRaisesRegex(ValueError, 'registration'):

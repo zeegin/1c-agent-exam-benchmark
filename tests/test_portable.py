@@ -28,7 +28,7 @@ class PortableSettings(unittest.TestCase):
         code=('from pathlib import Path;from exam_bench.materials import delivery_metadata;'
               'print(delivery_metadata(Path("tasks/1c-platform-official-sample"))["input_revision"])')
         result=subprocess.run([sys.executable,'-X','utf8=0','-c',code],capture_output=True,text=True,check=True)
-        self.assertEqual(result.stdout.strip(),'open-methodics-v5')
+        self.assertEqual(result.stdout.strip(),'open-methodics-v6')
 
     def test_missing_sandbox_never_falls_back_silently(self):
         with machine({'isolation': 'required'}):

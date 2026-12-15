@@ -58,15 +58,20 @@ class OwnerVerification(unittest.TestCase):
         from test_grading_compatibility import OLD, NEW
         with tempfile.TemporaryDirectory() as td:
             root = Path(td); folder = fixture(root)
-            current = grading_fingerprint()
-            self.assertEqual(current['claude.py'], NEW)
+            # The telemetry exception covers only this historical pair. The current delivery code has changed.
+            live = grading_fingerprint()
+            current = {**live, 'claude.py': NEW}
             previous = {**current, 'claude.py': OLD}
             with patch('test_owner_verification.grading_fingerprint', return_value=previous):
                 path = self.receipt(root, folder)
             before = path.read_bytes()
-            export_public(root, root / 'dist')
+            with patch('tools.community_results.grading_fingerprint', return_value=current):
+                export_public(root, root / 'dist')
             row = read(root / 'dist/community.json')['results'][0]
             self.assertEqual(row['regrade_required'], [])
+            export_public(root, root / 'live')
+            latest = read(root / 'live/community.json')['results'][0]
+            self.assertEqual(latest['regrade_required'], [{'id':'grader_changed','files':['claude.py']}])
             self.assertEqual(row['owner_verification']['grader']['fingerprint']['claude.py'], OLD)
             self.assertEqual(path.read_bytes(), before)
             self.assertTrue(row['previous_evaluations'])

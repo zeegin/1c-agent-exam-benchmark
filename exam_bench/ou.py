@@ -429,6 +429,76 @@ def static_signs(src, binding=None):
     return {'disassembly_objects': [n for n in names if re.search(r'разбор|disassembl', n, re.I)], 'periodicity': periods}
 
 
+def frequency_scenario(session):
+    """Use a fresh department and two distinct blocks. Return writes AND persisted versions."""
+    result = {}
+    for key, day, method in [('p_initial', '2025-01-01', 'FIFO'), ('p_correction', '2025-01-01', 'LIFO'),
+                             ('p_same_year', '2025-06-01', 'FIFO'), ('p_next_year', '2026-01-01', 'LIFO')]:
+        result[key] = session.write_policy(day, method)
+        if key == 'p_correction':
+            result['corrected_policy'] = session.policy_records()
+    for key, day, qty in [('s_initial', '2025-12-30', 2), ('s_correction', '2025-12-30', 3),
+                          ('s_same_week', '2026-01-01', 4), ('s_next_week', '2026-01-05', 5)]:
+        result[key] = session.write_spec('Block', [(day, 'FREQ_A', qty), (day, 'FREQ_B', qty + 1)])
+        if key == 's_correction':
+            result['corrected_spec'] = session.spec_records('Block')
+    result['s_mixed_batch'] = session.write_spec('BlockBatch', [('2025-12-30', 'FREQ_A', 1), ('2026-01-01', 'FREQ_B', 2)])
+    result['batch_records'] = session.spec_records('BlockBatch')
+    result['policy_records'] = session.policy_records()
+    result['spec_records'] = session.spec_records('Block')
+    return result
+
+
+def register_probe(rule, data):
+    """Direct register access may bypass a guarded form. Keep this evidence separate."""
+    def result(verdict, reason):
+        return {'verdict': verdict, 'reason': reason}
+
+    unknown = result('inconclusive', 'Нет подтверждения записи, причины отказа или сохранённых версий')
+    guards = ('period_conflict', 'BENCH_FREQUENCY_GUARD')
+    try:
+        if rule == 'OU03':
+            if any(data[k] != 'ok' for k in ('p_initial', 'p_correction', 'p_next_year')):
+                return unknown
+            def policies(rows):
+                return sorted((r['date'], r['method']) for r in rows)
+            first = [('2025-01-01', 'LIFO')]
+            last = [('2026-01-01', 'LIFO')]
+            if 'corrected_policy' in data and policies(data['corrected_policy']) != first:
+                return unknown
+            rows = policies(data['policy_records'])
+            if data['p_same_year'] == 'ok':
+                if rows == first + [('2025-06-01', 'FIFO')] + last:
+                    return result('fail', 'Сохранены две версии политики в 2025 году')
+                if rows == [('2025-01-01', 'FIFO')] + last:
+                    return result('pass', 'Годовой ключ обновлён без второй версии')
+            if data['p_same_year'] in guards and rows == first + last:
+                return result('pass', 'Исправление и следующий год разрешены, вторая версия отклонена')
+        else:
+            if any(data[k] != 'ok' for k in ('s_initial', 's_correction', 's_next_week')):
+                return unknown
+            def specs(rows):
+                return sorted((r['date'], r['item'], r['qty']) for r in rows)
+            def version(day, qty):
+                return [(day, 'FREQ_A', qty), (day, 'FREQ_B', qty + 1)]
+            first = version('2025-12-30', 3)
+            last = version('2026-01-05', 5)
+            if 'corrected_spec' in data and specs(data['corrected_spec']) != first:
+                return unknown
+            rows = specs(data['spec_records'])
+            if data['s_same_week'] == 'ok' and rows == first + version('2026-01-01', 4) + last:
+                return result('fail', 'Сохранены две версии за неделю на границе года')
+            if data['s_mixed_batch'] == 'ok' and specs(data['batch_records']) == [
+                    ('2025-12-30', 'FREQ_A', 1), ('2026-01-01', 'FREQ_B', 2)]:
+                return result('fail', 'Два периода одной недели записаны одним набором')
+            if (data['s_same_week'] in guards and data['s_mixed_batch'] in guards
+                    and not data.get('batch_records') and rows == first + last):
+                return result('pass', 'Две строки исправлены, новая версия только со следующей недели')
+    except (KeyError, TypeError):
+        return unknown
+    return unknown
+
+
 def compare(observations, binding, static=None):
     static = static or {}
     """Verdicts for the operational rules from stock snapshots; missing observations make a rule inconclusive."""
@@ -573,6 +643,8 @@ def compare(observations, binding, static=None):
         if rule == 'OU03' and verdict == 'pass':
             reason = 'История и годовая периодичность регистра подтверждены.'
         if rule == 'OU08' and verdict == 'pass':
-            reason = 'История и дневная периодичность подтверждены; ограничение одной версии в неделю отдельно не проверяется.'
+            reason = 'История и дневная периодичность подтверждены. Ограничение за неделю отражено в отдельной пробе регистра.'
         out.append({'id': rule, 'verdict': verdict, 'reason': reason, 'coverage': coverage, 'assertion_id': rule + '.selected_fixture'})
+        if rule in ('OU03', 'OU08'):
+            out[-1]['register_probe'] = register_probe(rule, observations.get('ou_history', {}).get('frequency'))
     return out

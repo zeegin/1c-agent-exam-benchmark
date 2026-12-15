@@ -13,6 +13,37 @@ VALID = ('ВЫБРАТЬ Сотрудник, Месяц ПОМЕСТИТЬ ВТ 
 INVALID = VALID.replace('Сотрудник, Месяц', 'ОтсутствующееПоле, Месяц', 1)
 
 
+def dynamic_pair():
+    """Incomplete literals are identical. Only executing the expanded mutation proves an error."""
+    template = 'З.Текст = СтрШаблон("ВЫБРАТЬ С.%1 ИЗ Справочник.Склады КАК С", "%s"); З.Выполнить();'
+    return [(template.replace('%s', 'Ссылка'), None),
+            (template.replace('%s', 'Нет'), 'Поле не найдено "С.Нет"')]
+
+
+def schema_pairs(schemas):
+    """Controls and mutations from recorded platform schemas, no platform launch."""
+    from copy import deepcopy
+
+    def changed(name, **updates):
+        batch = deepcopy(schemas[name])
+        batch[0]['operators'][0].update(updates)
+        return batch
+
+    base = deepcopy(schemas['БазаБезОтбора'])
+    base[0]['operators'][0]['sources'][0]['params'][3] = 'Регистратор = &Документ'
+    safe_join = changed('ПолеБезЕстьNull', fields=['Склады.Ссылка', 'ЕСТЬNULL(Остатки.КоличествоОстаток, 0) - 1'],
+                        where=['ЕСТЬNULL(Остатки.КоличествоОстаток, 0) > 0'])
+    negative = changed('ЧтениеОстатковБезБлокировки', where=['Остатки.КоличествоОстаток < 0'])
+    return {
+        'GEN14': (schemas['ДвиженияСвоегоДокумента'], schemas['ИтогиПоОсновнойТаблице']),
+        'GEN15': (schemas['ИндексСПропускомИзмерения'], schemas['ИндексБезПервогоИзмерения']),
+        'GEN22': (safe_join, schemas['ПолеБезЕстьNull']),
+        'GEN24': (schemas['СоединениеСПараметром'], schemas['СоединениеВместоПараметра']),
+        'GEN28': (negative, schemas['ЧтениеОстатковБезБлокировки']),
+        'PR09': (base, schemas['БазаБезОтбора']),
+    }
+
+
 def run(starter_source, starter_dt, binary, root):
     """On 1C, check the parser and actual execution on good and deliberately bad input."""
     root = Path(root).resolve()

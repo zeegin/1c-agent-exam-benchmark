@@ -53,7 +53,7 @@ def main():
             summary[run_id] = {'previous': record['previous_grade_status'], 'now': record['status'], 'rules': {}, 'errors': []}
             print(run_id, json.dumps(summary[run_id], ensure_ascii=False), flush=True)
             continue
-        binding = json.loads((run/'artifacts/binding.json').read_text())
+        binding = json.loads((run/'artifacts/binding.json').read_text(encoding='utf-8-sig'))
         record = {'schema_version': 1, 'run_id': run_id, 'evaluation_id': args.evaluation_id, 'created_at': utc(),
                   'profile': PROFILE['id'], 'grading_fingerprint': grading_fingerprint(),
                   'calibration_ref': args.calibration, 'calibration_sha256': digest(args.calibration),

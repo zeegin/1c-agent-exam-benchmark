@@ -19,6 +19,66 @@ class PlanTest(unittest.TestCase):
         self.p['harness']='unica-0.13.0-rc.7'
         with self.assertRaises(ValueError):validate_plan(self.p)
 
+    def test_codex_local_compatibility_and_pinned_probe_are_independent(self):
+        from unittest.mock import patch
+        from exam_bench.preflight import verify_plan_client
+        model = self.p['model']
+        with patch('tools.readiness.client_capabilities', return_value=(None, {model: {'medium'}})):
+            with self.assertRaisesRegex(ValueError, 'live probe'):
+                verify_plan_client(self.p, __file__, {'models_probed': []})
+            self.assertIsNone(verify_plan_client(self.p, __file__, {'models_probed': [model]}))
+        with patch('tools.readiness.client_capabilities', return_value=(None, {})):
+            with self.assertRaisesRegex(ValueError, 'Обновите'):
+                verify_plan_client(self.p, __file__, {'models_probed': [model]})
+
+    def test_claude_without_catalogue_does_not_need_a_model_call(self):
+        from unittest.mock import patch
+        from exam_bench.preflight import verify_plan_client
+        from tools.readiness import agents
+        plan = dict(self.p, client='claude', model=agents()['claude']['default_model'])
+        with patch('tools.readiness.client_capabilities', return_value=(None, None)), \
+                patch('exam_bench.preflight.verify_model_probe') as probe:
+            self.assertIn('не подтверждена', verify_plan_client(plan, __file__))
+            probe.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'Harness'):
+                verify_plan_client(dict(plan, harness='unica-0.13.0'), __file__)
+            probe.side_effect = ValueError('invalid receipt')
+            with self.assertRaisesRegex(ValueError, 'invalid receipt'):
+                verify_plan_client(dict(plan, model_probe_ref='invalid'), __file__)
+            with self.assertRaisesRegex(ValueError, 'профил'):
+                verify_plan_client(dict(plan, model='claude-unknown'), __file__)
+
+    def test_create_claude_plan_checks_flags_and_warns_without_contacting_model(self):
+        import sys
+        import tempfile
+        from io import StringIO
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools import create_run_plan as create, readiness
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / 'plan.json'
+            receipt = Path(td) / 'receipt.json'
+            receipt.write_text('{"profile_id":"test", "models_probed":[]}')
+            model = readiness.agents()['claude']['default_model']
+            argv = ['create_run_plan', '--client', __file__, '--model', model, '--reasoning', 'medium',
+                    '--series', 'fast', '--channel', 'subscription', '--run-id', 'test-claude',
+                    '--calibration', str(receipt), '--starter-dt', __file__, '--output', str(out)]
+            def metadata(cmd, **kwargs):
+                self.assertEqual(cmd[0], __file__)
+                value = {'--version': '2.1.290 (Claude Code)', '--help': ' '.join(readiness.REQUIRED_FLAGS['claude'])}
+                self.assertEqual(len(cmd), 2)
+                return SimpleNamespace(stdout=value[cmd[1]])
+            readiness.client_capabilities.cache_clear()
+            self.addCleanup(readiness.client_capabilities.cache_clear)
+            with (patch.object(sys, 'argv', argv), patch.object(sys, 'stderr', new_callable=StringIO) as stderr,
+                  patch.object(sys, 'stdout', new_callable=StringIO), patch.object(create, 'require_execution_mode'),
+                  patch.object(create, 'verify_calibration'), patch.object(create, 'machine_identity', return_value={}),
+                  patch.object(create.subprocess, 'run', side_effect=metadata)):
+                create.main()
+            plan = json.loads(out.read_text(encoding='utf-8'))
+            self.assertEqual((plan['client'], plan['client_version'], plan['model']), ('claude', '2.1.290', model))
+            self.assertIn('не подтверждена', stderr.getvalue())
+
 class IntegrationBoundaryTest(unittest.TestCase):
     def test_dependency_change_invalidates_calibration(self):
         from exam_bench.preflight import verify_calibration

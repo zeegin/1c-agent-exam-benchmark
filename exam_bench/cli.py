@@ -1,12 +1,31 @@
-"""Codex benchmark CLI. Import execution adapters only for execution commands."""
+"""1C agent benchmark CLI. Import execution adapters only for execution commands."""
 import argparse
 import json
 import shutil
 from pathlib import Path
 
 
+def checked_start(plan, client):
+    import sys
+    from tools.readiness import client_issue, model_warning
+    agent = plan.get('client', 'codex')
+    if agent not in ('codex', 'claude'):
+        raise SystemExit('Unknown exam client')
+    issue = client_issue(agent, client, plan['model'], plan.get('reasoning_effort', 'medium'))
+    if issue:
+        raise SystemExit(issue)
+    warning = model_warning(agent, plan['model'])
+    if warning:
+        print(warning, file=sys.stderr)
+    if agent == 'claude':
+        from .claude import start
+    else:
+        from .codex import start
+    return start
+
+
 def main():
-    p = argparse.ArgumentParser(prog='exam-bench', description='Codex benchmark on Windows, Linux and macOS')
+    p = argparse.ArgumentParser(prog='exam-bench', description='1C agent benchmark on Windows, Linux and macOS')
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('doctor', help='Inspect machine prerequisites; never contact a model')
     sub.add_parser('selftest', help='Check process supervision without a model or 1C')
@@ -59,10 +78,8 @@ def main():
         from .calibrate import calibrate
         summary = calibrate(a.starter_source, a.starter_dt, a.binary, a.evidence)
         print(json.dumps({'accepted': summary['accepted'], 'evidence': a.evidence})); return
-    from .codex import start
     plan = json.loads(Path(a.plan).read_text(encoding='utf-8'))
-    if plan.get('client', 'codex') != 'codex':
-        raise SystemExit('This CLI runs Codex only')
+    start = checked_start(plan, a.client)
     checks = None
     if not a.probe:
         from .preflight import main_gates

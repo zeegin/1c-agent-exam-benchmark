@@ -189,6 +189,25 @@ def prepare_bundle(job_id, root=ROOT):
         return _prepare_bundle(require_visible_result(job_id, root), root)
 
 
+def evaluation_calibration(root, evaluation):
+    ref = evaluation.get('calibration_ref')
+    if not ref:
+        raise ValueError('Missing evaluation calibration reference')
+    path = (root / ref).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file():
+        raise ValueError('Original calibration is unavailable')
+    raw = path.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    if sha != evaluation.get('calibration_sha256'):
+        raise ValueError('Evaluation calibration checksum mismatch')
+    source = json.loads(raw)
+    if source.get('accepted') is not True:
+        raise ValueError('Evaluation calibration was not accepted')
+    result = {k: source.get(k) for k in ('accepted', 'profile_id', 'grader_sha256', 'implementation_files',
+              'readonly_sources_verified', 'fingerprint_version', 'runtime_implementation_files')}
+    return dict(result, source_sha256=sha, mode=source.get('mode', 'full'))
+
+
 def _prepare_bundle(job_id, root=ROOT):
     """Build DT from immutable XML in a fresh base; never edit the solver's artifacts."""
     from tools.demo_runner import public_evaluation
@@ -204,6 +223,7 @@ def _prepare_bundle(job_id, root=ROOT):
     frozen = read(run / 'artifact-manifest.json')
     if tree_manifest(art) != frozen:
         raise ValueError('Frozen submission changed')
+    calibration = evaluation_calibration(root, evaluation)
     prior_measurement = root / '.local/demo/jobs' / run_id / 'measurement.json'
     if not (job / 'measurement.json').is_file() and prior_measurement.is_file():
         shutil.copyfile(prior_measurement, job / 'measurement.json')
@@ -247,13 +267,14 @@ def _prepare_bundle(job_id, root=ROOT):
         execution = read(run / 'result.json')
         result = public_evaluation(root, job / 'evaluation.json')
         result['downloads'] = []
+        result.update(calibration_sha256=calibration['source_sha256'], calibration_mode=calibration['mode'])
         write(stage / 'evaluation.json', result)
         write(stage / 'measurement.json', measurement)
         run_record = {k: plan.get(k) for k in ('client', 'model', 'client_version', 'reasoning_effort', 'harness', 'billing_channel',
             'solve_timeout_seconds', 'time_series', 'delegation', 'network_profile', 'deadline_disclosed', 'statement_sha256',
             'starter_dt_sha256', 'profile_sha256', 'execution_policy_sha256', 'calibration_sha256')}
         metrics = execution.get('metrics', {})
-        run_record.update(started_at=execution.get('started_at'), timing=execution.get('time'),
+        run_record.update(started_at=execution.get('started_at'), timing={**(execution.get('time') or {}), 'grade_ms': evaluation.get('grade_ms', (execution.get('time') or {}).get('grade_ms'))},
                           original_submission_valid=execution.get('submission', {}).get('valid'),
                           model_provenance=execution.get('model', {}).get('provenance'),
                           tokens={k: metrics.get('tokens', {}).get(k) for k in
@@ -261,8 +282,7 @@ def _prepare_bundle(job_id, root=ROOT):
                           tools={k: metrics.get('tools', {}).get(k) for k in ('mcp_calls', 'unica_calls', 'failed_calls')},
                           process={k: execution.get('process', {}).get(k) for k in ('status', 'exit_code', 'stop_confirmed')})
         write(stage / 'run.json', run_record)
-        calibration = read(root / cfg['calibration'])
-        write(stage / 'calibration.json', {k: calibration.get(k) for k in ('accepted', 'profile_id', 'grader_sha256', 'implementation_files', 'readonly_sources_verified', 'fingerprint_version', 'runtime_implementation_files')})
+        write(stage / 'calibration.json', calibration)
         # Keep the full formal assessment for future evaluator comparisons. It is structured evidence, not raw logs.
         write(stage / 'assessment.json', evaluation['assessment'])
         write(stage / 'grading-implementation.json', evaluation['grading_fingerprint'])
@@ -306,6 +326,10 @@ def validate_bundle(folder):
             raise ValueError('A file exceeds 95 MiB; split artifact storage is required before submitting')
     operator(read(folder / 'measurement.json')['operator'])
     result = read(folder / 'evaluation.json')
+    calibration = read(folder / 'calibration.json')
+    if 'source_sha256' in calibration and (calibration['source_sha256'] != result.get('calibration_sha256')
+            or calibration.get('mode') != result.get('calibration_mode')):
+        raise ValueError('Calibration identity differs from evaluation')
     if result['run_id'] != manifest['run_id']:
         raise ValueError('Mismatched run ID')
     if result.get('binding_compatibility'):
@@ -432,13 +456,29 @@ def regrade_reasons(folder, current=None):
     return reasons
 
 
-def export_public(root, stage):
-    records = []
-    current = grading_fingerprint()
+def validated_results(root):
+    revisions, results = {}, []
     for folder in sorted((root / 'community/results').glob('*')):
         if not folder.is_dir():
             continue
         manifest = validate_bundle(folder)
+        if folder.name != manifest['submission_id']:
+            raise ValueError('Submission directory differs from manifest: ' + folder.name)
+        immutable = {k: v for k, v in manifest['files'].items()
+                     if k.startswith('src/') or k in ('binding.json', 'interpretations.json', 'solution.cf')}
+        identity = (manifest.get('frozen_artifacts_sha256'), immutable)
+        if manifest['run_id'] in revisions and not identity[0]:
+            raise ValueError('Missing frozen submission fingerprint: ' + folder.name)
+        if revisions.setdefault(manifest['run_id'], identity) != identity:
+            raise ValueError('Revisions differ in frozen submission: ' + folder.name)
+        results.append((folder, manifest))
+    return results
+
+
+def export_public(root, stage):
+    records = []
+    current = grading_fingerprint()
+    for folder, manifest in validated_results(root):
         result = read(folder / 'evaluation.json')
         measurement = read(folder / 'measurement.json')
         plan = read(folder / 'run.json')
@@ -485,5 +525,8 @@ if __name__ == '__main__':
     if a.action == 'prepare': print(prepare_bundle(a.id))
     elif a.action == 'pr': print(make_pr(a.id))
     else:
-        for f in sorted((ROOT / 'community/results').glob('*')) if a.id == 'all' else [ROOT / 'community/results' / check_id(a.id)]:
-            if f.is_dir(): validate_bundle(f); print(f.name, 'OK')
+        selected = [f for f, _ in validated_results(ROOT) if a.id == 'all' or f.name == check_id(a.id)]
+        if not selected and a.id != 'all':
+            raise ValueError('Unknown submission')
+        for f in selected:
+            print(f.name, 'OK')

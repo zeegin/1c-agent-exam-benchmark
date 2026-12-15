@@ -30,6 +30,7 @@ def main():
                               methodical_requirements_ref=METHODS_REF,
                               assessment_policy_ref=POLICY_REF,
                               guidance_sha256=hashes)
+    manifest['public']['files_sha256'].update({ref.removeprefix('public/'): sha for ref, sha in hashes.items()})
     write_json(task / 'manifest.json', manifest)
     write_json(task / 'private/methodical-source-map.json', {
         'schema_version': 1, 'input_revision': INPUT_REVISION,

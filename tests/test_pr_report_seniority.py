@@ -82,5 +82,31 @@ class SeniorityReportTests(unittest.TestCase):
         self.assertEqual(cleaned['reports']['pr_bonus']['seniority_unit'], 'months')
 
 
+
+class PayrollEvidence(unittest.TestCase):
+    def test_backdated_trip_reports_the_affected_month_and_amount(self):
+        observations = {}
+        for case in ('pr_trip', 'pr_backdate'):
+            data = pr.CASES[case]
+            rows = [{'employee': 'BENCH_' + emp, 'department': 'BENCH_' + dept,
+                     'role': role, 'month': month.strftime('%Y-%m'), 'amount': str(amount)}
+                    for (emp, dept, role, month), amount in pr.model(data).items()]
+            observations[case] = {'snapshots': {'results': rows}, 'errors': {},
+                                  'posted': {step[1]: step[4] for step in data['steps'] if step[0] == 'doc'}}
+
+        def verdict():
+            return next(row for row in pr.compare(observations, {}) if row['id'] == 'PR13')
+
+        self.assertEqual(verdict()['verdict'], 'pass')
+        january = next(row for row in rows if row['employee'] == 'BENCH_E4' and row['department'] == 'BENCH_B'
+                       and row['role'] == 'tariff' and row['month'] == '2025-01')
+        january['amount'] = '1681'
+        result = verdict()
+        self.assertEqual(result['verdict'], 'fail')
+        self.assertIn('2025-01: 1681, expected 1680.00', result['reason'])
+        del observations['pr_backdate']
+        self.assertEqual(verdict()['verdict'], 'inconclusive')
+
+
 if __name__ == '__main__':
     unittest.main()

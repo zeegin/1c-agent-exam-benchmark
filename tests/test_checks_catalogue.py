@@ -29,6 +29,7 @@ class ChecksCatalogueTest(unittest.TestCase):
     def test_requirements_match_private_rules_and_grader(self):
         for t in self.tickets:
             private = read(f"tasks/{t['ticket_id']}/private/rules.json")['rules']
+            self.assertEqual(t['grader_profile'], PROFILE['id'])
             self.assertEqual([r['id'] for r in t['requirements']], [r['id'] for r in private])
             claimed = {r['id'] for r in t['requirements'] if r['stand']['status'] in ('checked', 'partial')}
             self.assertEqual(claimed, set(PROFILE['rules']), 'site must not claim checks the grader does not run')

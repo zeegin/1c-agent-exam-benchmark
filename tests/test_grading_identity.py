@@ -35,7 +35,17 @@ class GradingIdentity(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'stale'):
             verify_calibration(receipt)
         receipt.update(fingerprint_version=2, runtime_implementation_files=runtime_fingerprint())
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            verify_calibration(receipt)
+        receipt['implementation_files'] = grading_fingerprint()
         verify_calibration(receipt)
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            verify_calibration(dict(receipt, mode='replay'))
+        current = receipt['implementation_files']['penalties.py']
+        receipt['implementation_files']['penalties.py'] = 'changed'
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            verify_calibration(receipt)
+        receipt['implementation_files']['penalties.py'] = current
         receipt['runtime_implementation_files']['observer.py'] = 'changed'
         with self.assertRaisesRegex(ValueError, 'stale'):
             verify_calibration(receipt)

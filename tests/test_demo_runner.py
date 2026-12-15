@@ -152,6 +152,10 @@ class DemoWorker(unittest.TestCase):
             self.assertEqual(state['phase'], 'finished' if valid else 'invalid_submission')
             self.assertEqual(calls, (['solve'] if mode == 'run' else []) + (['gates', 'grade'] if valid else []))
             self.assertEqual((job / 'evaluation.json').exists(), valid)
+            if valid:
+                record=read(job/'evaluation.json')
+                self.assertGreaterEqual(record['grade_ms'],0)
+                self.assertEqual((root/record['calibration_ref']).read_bytes(),(root/'calibration.json').read_bytes())
 
     def test_fresh_attempt_automatically_runs_acceptance(self):
         self.exercise()

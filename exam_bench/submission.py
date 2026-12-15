@@ -259,11 +259,11 @@ def validate(workspace, public_manifest, require_ready=True):
         if not (ws/path).is_file() or digest(ws/path)!=expected:raise ValueError('Public input changed: '+path)
     out=ws/'out';tree_manifest(out)
     if require_ready:
-        ready=json.loads((out/'submission.ready.json').read_text(encoding='utf-8'))
+        ready=json.loads((out/'submission.ready.json').read_text(encoding='utf-8-sig'))
         if ready!={'schema_version':1,'status':'ready'}:raise ValueError('Invalid readiness signal')
     src=out/'src'
     if not (src/'Configuration.xml').is_file():raise ValueError('No exported Configuration.xml')
-    bindings=json.loads((out/'binding.json').read_text(encoding='utf-8'))
+    bindings=json.loads((out/'binding.json').read_text(encoding='utf-8-sig'))
     bindings,_=canonical_ledger(src,bindings)
     check_bindings(src,bindings)
     return bindings

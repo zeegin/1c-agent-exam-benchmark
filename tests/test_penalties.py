@@ -41,6 +41,98 @@ class Penalties(unittest.TestCase):
     def bu(self, verdict='pass', **override):
         return [{'id': r['id'], 'verdict': override.get(r['id'], verdict), 'reason': None} for r in self.requirements if r['section'] == 'BU']
 
+    def test_partial_section_needs_positive_or_complete_negative_evidence(self):
+        for rows in (self.bu('inconclusive'), self.bu('inconclusive', BU03='fail'), self.bu('fail')[:1]):
+            result = self.run_with(rows)
+            self.assertEqual(result['gates']['core_sections']['BU'], 'not_attested')
+            self.assertEqual(result['statuses']['F1C-BU01']['status'], 'not_assessed')
+            self.assertEqual(len(result['score']['charges']), sum(r['verdict']=='fail' for r in rows))
+
+    def test_interface_failures_are_individual_requirements(self):
+        result = self.run_with([{'id': 'G0'+i, 'verdict': 'fail'} for i in '123'])
+        self.assertEqual({c['defect_id'] for c in result['score']['charges']}, {'requirement.G0'+i for i in '123'})
+        self.assertNotIn('G', result['gates']['core_sections'])
+
+    def test_independent_places_and_repeated_observations(self):
+        from unittest.mock import patch
+        from exam_bench.penalties import scan
+        signs = scan(self.src, self.binding)
+        signs['loop_reads'] = [('a', 1, 'read', 1), ('a', 1, 'read', 1), ('a', 2, 'read', 1)]
+        signs['empty_virtual_parameters'] = [('b', 1, 'v', (0, 1)), ('b', 2, 'v', (0, 2))]
+        signs['where_on_dimension'] = [('b', 1, 'v', (0, 1))]
+        with patch('exam_bench.penalties.scan', return_value=signs):
+            charges = self.run_with(self.bu())['score']['charges']
+        for pid in ('F1C-GEN20', 'F1C-GEN21'):
+            self.assertEqual([x['evidence'][0]['line'] for x in charges if x['penalty_id']==pid], [1,2])
+
+    def test_a02_two_queries_and_two_unloads_are_independent(self):
+        from unittest.mock import patch
+        from exam_bench import queries
+        found = [{'file': 'Documents/A/Ext/ObjectModule.bsl', 'line': 7}]*2
+        seen = {queries.CASE:{'storage':[], 'checked':[{'index': n, 'error':'', 'schema':[{'operators':[{'sources':[]}]}]} for n in (0,0,1)]}}
+        for rule in ('F1C-GEN15','F1C-PR09'):
+            sign={'penalty':rule, 'target':'R', 'detail':'detail'}
+            with patch('exam_bench.penalties.queries.extract',return_value=(found,[])), \
+                 patch('exam_bench.penalties.queries.verdicts',return_value=([],[])), \
+                 patch('exam_bench.penalties.queryschema.signs',return_value=[sign, sign]):
+                charges=self.run_with(self.bu(), seen)['score']['charges']
+                self.assertEqual(len([c for c in charges if c['penalty_id']==rule]),2)
+        with patch('exam_bench.penalties.unloaded_once',return_value=[('f',3,'X',2),('f',3,'X',2),('f',3,'Y',40)]):
+            charges=self.run_with(self.bu())['score']['charges']
+            self.assertEqual(len([c for c in charges if c['penalty_id']=='F1C-GEN25']),2)
+
+    def test_unload_same_variable_twice_on_one_line(self):
+        path = self.src / 'Documents/Расход/Ext/ObjectModule.bsl'
+        path.parent.mkdir(parents=True)
+        walk = 'Т = З.Выполнить().Выгрузить(); Для Каждого С Из т Цикл КонецЦикла; '
+        def charges(code):
+            path.write_text('Процедура П() ' + code + 'КонецПроцедуры')
+            return [c for c in self.run_with(self.bu())['score']['charges'] if c['penalty_id'] == 'F1C-GEN25']
+        found = charges(walk + walk.lower())
+        self.assertEqual(len({c['defect_id'] for c in found}), 2)
+        self.assertEqual(len(charges(walk + 'Т.Сортировать("Код"); ' + walk)), 1)
+        self.assertEqual(len(charges(walk + 'Если Условие Тогда ' + walk + 'КонецЕсли;')), 1)
+        self.assertFalse(charges(walk + 'Для Каждого Стр Из Т Цикл КонецЦикла;'))
+
+    def test_two_calls_on_same_line_are_distinct(self):
+        path=self.src/'Documents/Расход/Ext/ObjectModule.bsl'
+        path.parent.mkdir(parents=True)
+        path.write_text('Для Каждого С Из Список Цикл З.Выполнить(); Д.Выполнить(); КонецЦикла;')
+        charges=self.run_with(self.bu())['score']['charges']
+        self.assertEqual(len([c for c in charges if c['penalty_id']=='F1C-GEN20']),2)
+
+    def test_pr11_only_applies_to_proved_use(self):
+        self.binding['pr']={'objects':{}}
+        for verdict, expected in [('inconclusive','not_assessed'),('fail','violation')]:
+            rows=[{'id':'PR14','verdict':verdict},{'id':'PR01','verdict':'pass'}]
+            result=self.run_with(rows)
+            self.assertEqual(result['statuses']['F1C-PR11']['status'],expected)
+            charges=[c for c in result['score']['charges'] if c['defect_id']=='requirement.PR14']
+            self.assertEqual(len(charges), int(verdict=='fail'))
+
+    def test_recalculation_proof_is_independent_of_another_failed_posting(self):
+        self.binding['pr'] = {'objects': {}}
+        proof = {'id': 'PR14', 'verdict': 'fail', 'coverage': 'recalculation_records',
+                 'reason': 'pr_backdate/trip — Payroll.Reprice, записи перерасчёта 0 → 1'}
+        seen = {'pr_backdate': {'errors': {'oct': '{Документ.О.МодульОбъекта(9)}: октябрь'}}}
+        rows = [proof, {'id': 'PR01', 'verdict': 'pass'}]
+        charges = self.run_with(rows, seen)['score']['charges']
+        self.assertEqual([(c['defect_id'], c['points']) for c in charges], [('requirement.PR14', '0.5')])
+        # PR13 can fail on the earlier document independently of the late trip.
+        rows.append({'id': 'PR13', 'verdict': 'fail'})
+        charges = self.run_with(rows, seen)['score']['charges']
+        self.assertEqual(sorted(c['points'] for c in charges), ['0.25', '0.5'])
+
+    def test_pr11_requires_applicable_policy_and_observations(self):
+        self.assertEqual(self.run_with(self.bu())['statuses']['F1C-PR11']['status'], 'not_assessed')
+        self.policy['recalculation']['current_task_mode'] = 'required'
+        result = self.run_with([{'id': 'PR14', 'verdict': 'fail'}])
+        self.assertEqual(result['statuses']['F1C-PR11']['status'], 'not_assessed')
+
+    def test_partial_demo_does_not_multiply_gen32(self):
+        result=self.run_with(self.bu(),gates={'demo_data':{'status':'present','sections':{'BU':'missing','PR':'present'}}})
+        self.assertEqual(result['statuses']['F1C-GEN32']['status'],'no_violation_found')
+
     def test_clean_accounting_section_charges_nothing(self):
         result = self.run_with(self.bu())
         self.assertEqual(result['findings'], [])
@@ -142,18 +234,61 @@ class Penalties(unittest.TestCase):
         self.assertTrue(any(f['penalty_id'] == 'F1C-GEN12' and f['proof_kind'] == 'runtime_error' for f in result['findings']))
         self.assertEqual(result['statuses']['F1C-GEN12']['status'], 'violation')
 
-    def test_all_query_texts_parsed_is_no_violation_with_its_limits(self):
+    def test_query_templates_are_only_judged_after_expansion(self):
+        from exam_bench.calibration_query import dynamic_pair
+        path = self.src / 'CommonModules/Учет/Ext/Module.bsl'
+        path.parent.mkdir(parents=True)
+        for text, diagnostic in dynamic_pair():
+            path.write_text(text)
+            response = {'checked': [{'index': 0, 'error': 'Синтаксическая ошибка'}]}
+            result = self.run_with(self.bu(), {'query_texts': response})
+            for code in ('GEN12', 'GEN14', 'GEN15', 'GEN22', 'GEN24', 'GEN28', 'PR09'):
+                self.assertEqual(result['statuses']['F1C-' + code]['status'], 'not_assessed')
+            if diagnostic:
+                error = '{ОбщийМодуль.Учет.Модуль(1)}: Ошибка при вызове метода контекста (Выполнить): ' + diagnostic
+                result = self.run_with(self.bu(BU03='fail'), {'query_texts': response, 'chain': {'posting_error': error}})
+                self.assertEqual(result['statuses']['F1C-GEN12']['status'], 'violation')
+
+    def test_dynamic_and_unresolved_temp_texts_leave_coverage_incomplete(self):
         self.query_module()
         result = self.run_with(self.bu(), {'query_texts': {'checked': [{'index': 0, 'error': ''}, {'index': 1, 'error': '{(1, 14)}: Таблица не найдена "ВТ"'}]}})
-        self.assertEqual(result['statuses']['F1C-GEN12']['status'], 'no_violation_found')
+        self.assertEqual(result['statuses']['F1C-GEN12']['status'], 'not_assessed')
         self.assertIn('1 текстов запросов без ошибок; не проверено: 1 собираемых из частей, 1 со ссылкой', result['statuses']['F1C-GEN12']['reason'])
 
     def test_posting_that_ignores_a_manual_register_entry_takes_data_not_from_the_register(self):
-        result = self.run_with(self.bu(BU02='fail'))
+        rules = self.bu(BU02='fail')
+        self.assertEqual(self.run_with(rules)['statuses']['F1C-GEN05']['status'], 'not_assessed')
+        next(r for r in rules if r['id'] == 'BU02')['reason'] = 'manual.receipt_only_cost'
+        result = self.run_with(rules)
         self.assertIn(('F1C-GEN05', 'requirement.BU02'), [(f['penalty_id'], f['defect_id']) for f in result['findings']])
         self.assertEqual(self.run_with(self.bu())['statuses']['F1C-GEN05']['status'], 'no_violation_found')
         # Cost already wrong without a manual entry: the failure of BU02 does not single out the register.
-        self.assertEqual(self.run_with(self.bu(BU02='fail', BU13='fail'))['statuses']['F1C-GEN05']['status'], 'not_assessed')
+        next(r for r in rules if r['id'] == 'BU13')['verdict'] = 'fail'
+        self.assertEqual(self.run_with(rules)['statuses']['F1C-GEN05']['status'], 'not_assessed')
+
+    def test_stock_race_is_separate_from_static_evidence(self):
+        from test_stock_race import Inventory
+        from exam_bench import stock_race
+        for mode, outcome in [('race', 'oversold'), ('deadlock', 'deadlock'), ('lock_conflict', 'conflict')]:
+            evidence = {'stock_race': stock_race.run(Inventory(mode))}
+            result = self.run_with(self.bu(), evidence)
+            self.assertEqual(result['gates']['stock_race']['outcome'], outcome)
+            charges = [r for r in result['score']['charges'] if r['penalty_id'] == 'F1C-GEN29']
+            self.assertEqual(len(charges), int(mode != 'lock_conflict'))
+        self.config('Automatic')
+        result = self.run_with(self.bu(), {'stock_race': stock_race.run(Inventory('race'))})
+        self.assertEqual(len([r for r in result['score']['charges'] if r['penalty_id'] == 'F1C-GEN29']), 1)
+
+    def test_manual_sale_one_cause_one_charge(self):
+        rules = self.bu(BU02='fail')
+        row = next(r for r in rules if r['id'] == 'BU02')
+        for reason in ('manual.receipt_only_cost', 'manual.cost', 'manual.report_values', 'manual.analytics'):
+            row['reason'] = reason
+            result = self.run_with(rules)
+            charges = [f for f in result['score']['charges'] if f['defect_id'] == 'requirement.BU02']
+            self.assertEqual(len(charges), 1)
+            self.assertEqual(result['statuses']['F1C-GEN05']['status'],
+                             'violation' if reason == 'manual.receipt_only_cost' else 'not_assessed')
 
     def test_form_independence_needs_every_operational_requirement(self):
         ou = [{'id': r['id'], 'verdict': 'pass', 'reason': None} for r in self.requirements if r['section'] == 'OU']

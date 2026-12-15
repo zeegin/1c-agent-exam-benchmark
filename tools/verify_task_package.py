@@ -54,11 +54,16 @@ def main():
             check(279<=a<=b<=486,'locator outside task')
     check(referenced==case_ids,'unreferenced fixture')
     for q in questions:
-        check(set(q['rules'])=={r['id'] for r in rules if q['id'] in r['blocked_by']},'question links mismatch')
+        relation = 'resolved_questions' if q['state']=='resolved' else 'blocked_by'
+        check(set(q['rules'])=={r['id'] for r in rules if q['id'] in r.get(relation,[])},'question links mismatch '+q['id'])
     check(manifest['ready'] is False and manifest['evaluation']['coverage_verified'] is False,'premature ready')
     check(manifest['public']['statement_sha256']==source['output_sha256']['public/statement.docx'],'manifest hash differs')
     check(manifest['public']['text_sha256']==source['output_sha256']['public/statement.txt'],'manifest text hash differs')
-    check(manifest['evaluation']['profile_id']==profile['profile_id'],'profile differs')
+    from exam_bench.grader import PROFILE
+    check(read('checks.json')['grader_profile']==PROFILE['id'],'ticket profile differs')
+    check(manifest['evaluation']['design_profile_id']==profile['profile_id'],'design profile differs')
+    check(manifest['evaluation']['profile_id']==PROFILE['id'] and
+          manifest['evaluation']['runtime_tests_implemented']==len(PROFILE['cases']),'runtime profile differs')
     expected_public={'public/statement.docx','public/statement.txt',*[f'public/assets/figure-{i}.png' for i in (1,2,3)]}
     delivery_metadata(TASK)
     expected_public.update((METHODS_REF, POLICY_REF))
@@ -73,7 +78,15 @@ def main():
     check((TASK/POLICY_REF).read_text()==render_policy(read('private/owner-scoring-policy.json'),json.loads(execution_path.read_text())),'public policy differs from owner decisions')
     official_text=ROOT/'sources/1c/ATT83PL.txt'
     if official_text.exists():
-        check((TASK/METHODS_REF).read_text()==extract_methods(official_text.read_text()),'methodical preface rewritten or includes example')
+        from exam_bench.docx_text import words
+        from exam_bench.materials import render_methods
+        rendered = (TASK/METHODS_REF).read_text()
+        original = official_text.read_text()
+        check(sha(official_text.read_bytes())==SOURCE_TEXT_SHA256,'official text changed')
+        check(Counter(words(rendered))==Counter(words(extract_methods(original))),'methodical preface rewritten or includes example')
+        docx = ROOT/'.local/documents/ATT83PL.docx'
+        if docx.is_file():
+            check(rendered==render_methods(docx,original),'methodical layout differs from rendered original')
     for key,allowed in [('protocol_ref','public/protocol.md'),('binding_contract_ref','public/binding-contract.json')]:
         declared=manifest['public'].get(key)
         if declared is not None:
@@ -135,7 +148,9 @@ def main():
     for k,v in dict(consumed_A_P1=a2,cost_A_P1=a2*x['price_A'],consumed_B_Q1=b,consumed_cost=a2*x['price_A']+b*x['price_B']).items():eq(v,duplicate[k],'OU-ASSEMBLY.duplicate.'+k)
     x={k:D(v) for k,v in inputs('BU-MANUAL').items()}
     qty=x['receipt_qty']+x['manual_qty'];amount=x['receipt_amount']+x['manual_amount'];cost=amount/qty*x['sale_qty']
-    for k,v in dict(available_qty=qty,available_amount=amount,expense_qty=x['sale_qty'],expense_amount=cost,closing_qty=qty-x['sale_qty'],closing_amount=amount-cost).items():scalar('BU-MANUAL',k,v)
+    for k,v in dict(available_qty=qty,available_amount=amount,expense_qty=x['sale_qty'],expense_amount=cost,closing_qty=qty-x['sale_qty'],closing_amount=amount-cost,
+                    revenue=x['sale_qty']*x['sale_price'],profit=x['sale_qty']*x['sale_price']-cost,
+                    other_qty=x['other_qty'],other_amount=x['other_amount']).items():scalar('BU-MANUAL',k,v)
     x={k:D(v) for k,v in inputs('BU-AVERAGE').items()}
     qty=x['W1_qty']+x['W2_qty'];amount=x['W1_amount']+x['W2_amount'];average=amount/qty;cost=average*x['sale_qty'];revenue=x['sale_qty']*x['sale_price']
     for k,v in dict(global_qty=qty,global_amount=amount,average=average,sale_cost=cost,sale_revenue=revenue,sale_profit=revenue-cost,after_W1_qty=x['W1_qty']-x['sale_qty'],after_W2_qty=x['W2_qty'],after_global_amount=amount-cost).items():scalar('BU-AVERAGE',k,v)
@@ -160,13 +175,13 @@ def main():
     x={k:D(v) for k,v in inputs('PR-PERIODS').items()}
     for month in ('January','February'):scalar('PR-PERIODS',month+'_tariff',x[month+'_rate']*x['hours'])
     scalar('PR-REPORT','total_bonus',sum(D(v) for v in inputs('PR-REPORT').values()))
-    check(expected('BU-ORDER') is None,'unapproved analog order')
+    check(expected('BU-ORDER') == {'expense':'B=1','rule':'ascending string order of article (Q05)'},'approved analog order differs')
     evidence=read('private/book-evidence.json')
     check([r['printed_page'] for r in evidence['pages']]==list(range(171,185)),'missing book page')
     for r in evidence['pages']:
         local=ROOT/r['local_original']
         if local.exists():check(sha(local.read_bytes())==r['sha256'],'book original changed')
-    result={'package':'1c-platform-official-sample','specification_check':'passed','rules':len(rules),'rule_states':dict(Counter(r['status'] for r in rules)),'fixtures':len(cases),'questions_open':len(questions),'decimal_comparisons':comparisons,'source_hashes':'verified','retained_source_xml_elements':'verified','visual_qa':'recorded 4 pages','book_pages':len(evidence['pages']),'runtime_solution_tests_executed':0,'ready':False}
+    result={'package':'1c-platform-official-sample','specification_check':'passed','rules':len(rules),'rule_states':dict(Counter(r['status'] for r in rules)),'fixtures':len(cases),'questions_open':sum(q['state']!='resolved' for q in questions),'decimal_comparisons':comparisons,'source_hashes':'verified','retained_source_xml_elements':'verified','visual_qa':'recorded 4 pages','book_pages':len(evidence['pages']),'runtime_solution_tests_executed':0,'ready':False}
     (TASK/'private/validation-specification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2))
 

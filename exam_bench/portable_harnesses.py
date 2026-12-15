@@ -49,6 +49,26 @@ def profile(name, root=None):
     return local
 
 
+def functional_probe(transcript):
+    return isinstance(transcript, list) and any(isinstance(row, dict) and (
+        (row.get('skill') and row.get('exit_code') == 0 and row.get('object')) or
+        ((row.get('tool') or row.get('method') == 'tools/call') and row.get('response') is not None
+         and not (isinstance(row['response'], dict) and row['response'].get('isError'))))
+        for row in transcript)
+
+
+def proved(root, receipt, sealed):
+    if (receipt.get('accepted') is not True or not sealed.is_file()
+            or receipt.get('profile_sha256') != digest(sealed)):
+        return False
+    evidence = root / 'probe-evidence.json'
+    try:
+        return (evidence.is_file() and digest(evidence) == receipt.get('evidence_sha256')
+                and functional_probe(json.loads(evidence.read_bytes())))
+    except (OSError, ValueError):
+        return False
+
+
 def verify(name, require_probe=True):
     value = entry(name)
     root = ROOT / '.local/harnesses' / name
@@ -61,7 +81,7 @@ def verify(name, require_probe=True):
         raise ValueError('Native harness package changed: ' + name)
     if require_probe:
         receipt = json.loads((root / 'capability.json').read_text(encoding='utf-8'))
-        if not receipt.get('accepted') or receipt['profile_sha256'] != digest(profile(name)):
+        if not proved(root, receipt, profile(name)):
             raise ValueError('Native harness capability has not been proved: ' + name)
     return root
 

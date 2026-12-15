@@ -7,6 +7,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from types import SimpleNamespace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
@@ -24,6 +25,60 @@ def stand(td):
 
 
 class Readiness(unittest.TestCase):
+    @unittest.skipIf(os.name == 'nt', 'Uses macOS paths')
+    def test_discovers_chatgpt_codex_and_prefers_newer_version(self):
+        old = '/opt/test/codex'
+        app = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
+        versions = {old: (0, 150, 1, None), app: (0, 164, 0, 'alpha.11.1')}
+        with patch('tools.installers.npm_codex', return_value=[]), \
+             patch('shutil.which', side_effect=lambda name: old if name == 'codex' else None), \
+             patch.object(Path, 'is_file', lambda p: str(p) in versions), \
+             patch.object(Path, 'resolve', lambda p: p), \
+             patch.object(readiness, 'codex_version', side_effect=lambda p: versions.get(str(p))), \
+             patch.object(readiness.sys, 'platform', 'darwin'):
+            self.assertEqual(readiness.discover_codex(), [app, old])
+
+    def test_codex_version_preference_and_explicit_selection(self):
+        self.assertGreater(readiness._version_order((0, 164, 0, 'alpha.11.1')),
+                           readiness._version_order((0, 150, 1, None)))
+        self.assertGreater(readiness._version_order((0, 164, 0, None)),
+                           readiness._version_order((0, 164, 0, 'alpha.11.1')))
+        with tempfile.TemporaryDirectory() as td, \
+             patch.object(readiness, 'discover_platforms', return_value=[]), \
+             patch.object(readiness, 'discover_codex', return_value=['/new/codex', '/old/codex']), \
+             patch.object(readiness, 'isolation_mode', return_value=('macos', True)), \
+             patch('tools.installers.find', return_value=None):
+            root = Path(td)
+            self.assertEqual(readiness.selection(root)['codex'], '/new/codex')
+            readiness.write(root / '.local/community/settings.json', {'codex': '/old/codex'})
+            self.assertEqual(readiness.selection(root)['codex'], '/old/codex')
+            readiness.write(root / '.local/community/settings.json', {'codex': '/missing/codex'})
+            self.assertEqual(readiness.selection(root)['codex'], '/new/codex')
+
+    def test_version_cache_refreshes_when_binary_changes(self):
+        with tempfile.TemporaryDirectory() as td:
+            binary = Path(td) / 'codex'
+            binary.write_text('one')
+            responses = [SimpleNamespace(stdout='codex-cli 0.150.1\n'),
+                         SimpleNamespace(stdout='codex-cli 0.164.0-alpha.11.1\n')]
+            with patch.object(readiness.subprocess, 'run', side_effect=responses) as run:
+                self.assertEqual(readiness.codex_version(binary), (0, 150, 1, None))
+                self.assertEqual(readiness.codex_version(binary), (0, 150, 1, None))
+                self.assertEqual(run.call_count, 1)
+                binary.write_text('updated-binary')
+                self.assertEqual(readiness.codex_version(binary), (0, 164, 0, 'alpha.11.1'))
+                self.assertEqual(run.call_count, 2)
+
+    def test_agent_step_exposes_versions_without_claiming_unknown_version(self):
+        pick = {'agent': 'codex', 'codex': '/new/codex', 'codex_candidates': ['/new/codex', '/unknown/codex']}
+        versions = {'/new/codex': (0, 164, 0, 'alpha.11.1'), '/unknown/codex': None}
+        with patch.object(readiness, 'codex_version', side_effect=lambda p: versions[p]), \
+             patch.object(readiness, 'codex_logged_in', return_value=True):
+            step = readiness.agent_step(ROOT, pick, None, None)
+        self.assertEqual(step['codex_selected'], '/new/codex')
+        self.assertIn('0.164.0-alpha.11.1', step['codex_options'][0]['label'])
+        self.assertIn('версия не определена', step['codex_options'][1]['label'])
+
     @unittest.skipUnless(shutil.which('node'), 'Node.js is needed for wizard version selection tests')
     def test_harness_version_choices(self):
         result = subprocess.run(['node', '--test', 'tests/test_harness_versions.mjs'],
@@ -114,9 +169,6 @@ class ReadinessHTTP(unittest.TestCase):
             server.shutdown(); server.server_close()
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class ParticipantStand(unittest.TestCase):
     def test_site_starts_without_an_owner_baseline(self):
@@ -127,3 +179,73 @@ class ParticipantStand(unittest.TestCase):
                 shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns('dist', '.dist-staging', '*.dt'))
             readiness.write(root / '.local/demo/config.json', {'baseline_evaluation': '.local/community/no-baseline.json'})
             watch_signature(root, catalogue_only=True)
+
+class ClientCompatibility(unittest.TestCase):
+    def test_selected_client_cannot_bypass_start_guard(self):
+        for agent in ('codex', 'claude'):
+            with patch.object(readiness, 'selection', return_value={'agent':agent,agent:'/test/client'}), \
+                    patch.object(readiness, 'client_issue', return_value='Обновите клиент'):
+                with self.assertRaisesRegex(ValueError,'Обновите'):
+                    readiness.agent_client()
+
+    def test_claude_warning_on_selected_model_in_wizard_and_direct_start(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from exam_bench.cli import checked_start
+        model = readiness.agents()['claude']['models'][1]['id']
+        with tempfile.TemporaryDirectory() as td, patch.object(readiness, 'client_capabilities', return_value=(None, None)):
+            token = Path(td) / readiness.CLAUDE_TOKEN
+            token.parent.mkdir(parents=True)
+            token.touch()
+            step = readiness.agent_step(Path(td), {'agent': 'claude', 'claude': __file__}, None, None)
+            self.assertEqual(step['state'], 'ok')
+            warning = next(m for m in step['models'] if m['id'] == model)['warning']
+            self.assertIn(model, warning)
+            self.assertIn('не подтверждена', warning)
+            stream = StringIO()
+            with redirect_stderr(stream):
+                start = checked_start({'client': 'claude', 'model': model}, __file__)
+            self.assertIn(warning, stream.getvalue())
+            self.assertEqual(start.__module__, 'exam_bench.claude')
+
+    def test_selected_codex_model_and_effort_checked_before_start(self):
+        from exam_bench.cli import checked_start
+        models = readiness.agents()['codex']['models']
+        supported = models[1]['id']
+        with patch.object(readiness, 'client_capabilities', return_value=(None, {supported: {'medium'}})), \
+                patch.object(readiness, 'codex_logged_in', return_value=True):
+            step = readiness.agent_step(ROOT, {'agent': 'codex', 'codex': __file__}, None, None)
+            self.assertEqual(step['state'], 'ok')
+            self.assertTrue(step['models'][0]['issue'])
+            self.assertIsNone(step['models'][1]['issue'])
+            self.assertEqual(checked_start({'model': supported}, __file__).__module__, 'exam_bench.codex')
+            for plan in [{'model': models[0]['id']}, {'model': supported, 'reasoning_effort': 'high'}]:
+                with self.assertRaisesRegex(SystemExit, 'Обновите'):
+                    checked_start(plan, __file__)
+
+    def test_check_actual_flags_versions_and_bundled_models(self):
+        from exam_bench.codex import FEATURES
+        for agent, version in (('codex','codex-cli 0.177.4'),('claude','2.1.290 (Claude Code)')):
+            model=readiness.agents()[agent]['default_model']
+            output={'--version':version,'--help':' '.join(readiness.REQUIRED_FLAGS[agent]),
+                    'features list':'\n'.join(f+' stable false' for f in FEATURES),
+                    'debug models --bundled':json.dumps({'models':[{'slug':model,'supported_reasoning_levels':[{'effort':'medium'}]}]})}
+            def check(args,**kwargs):
+                return SimpleNamespace(stdout=output['--help' if '--help' in args else ' '.join(args[1:])])
+            with patch.object(readiness.subprocess,'run',side_effect=check):
+                def issue():
+                    readiness.client_capabilities.cache_clear()
+                    return readiness.client_issue(agent,__file__,model)
+                self.assertIsNone(issue())
+                if agent=='codex':
+                    output['debug models --bundled']='{"models":[]}'
+                    self.assertIn(model,issue())
+                output['--help']='--model'
+                self.assertIn('параметр',issue())
+                output['--version']='unknown'
+                self.assertIn('верси',issue())
+                self.assertIn('claude update' if agent == 'claude' else 'npm install -g @openai/codex', issue())
+
+
+if __name__ == '__main__':
+    unittest.main()

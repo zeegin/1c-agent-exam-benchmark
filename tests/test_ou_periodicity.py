@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,6 +73,63 @@ class OperationalPeriodicity(unittest.TestCase):
     def test_periodicity_calibration_is_part_of_runtime_fingerprint(self):
         from exam_bench.common import runtime_fingerprint
         self.assertIn('calibration_periodicity.py', runtime_fingerprint())
+
+    def test_frequency_scenario_reads_back_corrections_and_batch(self):
+        from datetime import date
+        from unittest.mock import Mock
+
+        for guarded in (True, False):
+            session = Mock()
+            policies, specs = {}, {}
+            def policy(day, method):
+                if guarded and day not in policies and any(k[:4] == day[:4] for k in policies):
+                    return 'period_conflict'
+                policies[day] = method
+                return 'ok'
+
+            def spec(block, rows):
+                versions = specs.setdefault(block, {})
+                days = set(versions) | {day for day, _, _ in rows}
+                if guarded and len({date.fromisoformat(day).isocalendar()[:2] for day in days}) != len(days):
+                    return 'period_conflict'
+                for day, item, qty in rows:
+                    versions.setdefault(day, {})[item] = qty
+                return 'ok'
+
+            session.write_policy.side_effect = policy
+            session.write_spec.side_effect = spec
+            session.policy_records.side_effect = lambda: [dict(date=k, method=v) for k, v in policies.items()]
+            session.spec_records.side_effect = lambda block: [
+                dict(date=day, item=k, qty=v) for day, items in specs[block].items() for k, v in items.items()]
+            data = ou.frequency_scenario(session)
+            for rule in ('OU03', 'OU08'):
+                self.assertEqual(ou.register_probe(rule, data)['verdict'], 'pass' if guarded else 'fail')
+            if guarded:
+                data.update(s_mixed_batch='ok', batch_records=[dict(date='2025-12-30', item='FREQ_A', qty=1),
+                                                              dict(date='2026-01-01', item='FREQ_B', qty=2)])
+                self.assertEqual(ou.register_probe('OU08', data)['verdict'], 'fail')
+
+    def test_recorded_frequency_distinguishes_correction_from_new_version(self):
+        controls = json.loads(Path(__file__).with_name('frequency_calibration_8_3_27.json').read_text())['observations']
+        for key, expected in [('guarded', 'pass'), ('year_native', 'pass'), ('unguarded', 'fail')]:
+            data = observations()
+            data['ou_history']['frequency'] = controls[key]
+            results = self.assess(data)
+            for rule in ('OU03', 'OU08'):
+                with self.subTest(key=key, rule=rule):
+                    self.assertEqual(results[rule]['register_probe']['verdict'], expected)
+                    # Direct writes bypass user forms and cannot prove a user-facing defect.
+                    self.assertEqual(results[rule]['verdict'], 'pass')
+
+    def test_frequency_requires_confirmed_write_and_readback(self):
+        sample = json.loads(Path(__file__).with_name('frequency_calibration_8_3_27.json').read_text())['observations']['guarded']
+        for key, value, rule in [('p_correction', 'timeout', 'OU03'), ('s_same_week', 'timeout', 'OU08'),
+                                 ('spec_records', sample['spec_records'][:-1], 'OU08'),
+                                 ('policy_records', [], 'OU03'), ('s_mixed_batch', 'ok', 'OU08')]:
+            with self.subTest(key=key):
+                data = observations()
+                data['ou_history']['frequency'] = {**sample, key: value}
+                self.assertEqual(self.assess(data)[rule]['register_probe']['verdict'], 'inconclusive')
 
 
 if __name__ == '__main__':

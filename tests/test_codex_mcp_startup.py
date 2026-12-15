@@ -42,7 +42,10 @@ class CodexMcpStartup(unittest.TestCase):
                 profile = package.parent / 'profile.json'
                 write_json(profile, {'configuration': config, 'package_manifest_sha256': digest(manifest),
                                      'memory': False, 'extensions': False, 'delegation': 'disabled'})
-                write_json(package.parent / 'capability.json', {'accepted': True, 'profile_sha256': digest(profile)})
+                proof = package.parent / 'probe-evidence.json'
+                write_json(proof, [{'tool': 'read', 'response': {'ok': True}}])
+                write_json(package.parent / 'capability.json', {'accepted': True, 'profile_sha256': digest(profile),
+                                                               'evidence_sha256': digest(proof)})
             plan = {'schema_version': 1, 'run_id': 'mcp-startup-test', 'client_version': 'fixture',
                     'model': 'gpt-test', 'billing_channel': 'subscription', 'harness': name,
                     'solve_timeout_seconds': 60, 'stop_grace_seconds': 3,

@@ -18,6 +18,36 @@ TASK = ROOT / 'tasks/1c-platform-official-sample'
 
 
 class OpenExamMaterialsTest(unittest.TestCase):
+    def test_approved_inventory_is_independent_of_plan(self):
+        for name in ('unexpected.md','assets/figure-1.png','binding-contract.json','statement.txt'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as td:
+                clone=Path(td)/'task'
+                shutil.copytree(TASK,clone)
+                (clone/'public'/name).write_text('private')
+                plan={**self.plan(),'public_inputs':tree_manifest(clone/'public')}
+                with self.assertRaises(ValueError):
+                    verify_delivery_plan(plan,clone)
+
+    def test_post_copy_inventory_detects_replaced_bytes(self):
+        from exam_bench.materials import copy_public
+        with tempfile.TemporaryDirectory() as td:
+            target=Path(td)/'task'
+            copy=shutil.copyfile
+            def mutated(src,dst):
+                copy(src,dst)
+                if src.name=='statement.txt':dst.write_text('different')
+            with patch('shutil.copyfile', side_effect=mutated), self.assertRaisesRegex(ValueError,'during delivery'):
+                copy_public(TASK,target,self.plan())
+
+    def test_active_profile_and_series(self):
+        from exam_bench.grader import PROFILE
+        from tools.demo_runner import TIME_LIMITS
+        manifest=json.loads((TASK/'manifest.json').read_text())
+        self.assertEqual(manifest['evaluation']['profile_id'],PROFILE['id'])
+        self.assertEqual(manifest['evaluation']['runtime_tests_implemented'],len(PROFILE['cases']))
+        policy=json.loads((ROOT/'profiles/ai-exam-execution-policy.json').read_text())
+        self.assertCountEqual([v['solve_timeout_seconds'] for v in policy['series'].values()],[h*3600 for h in TIME_LIMITS])
+
     def plan(self):
         return {**json.loads((ROOT/'profiles/codex-probe-plan.json').read_text()),
                 **delivery_metadata(TASK), 'public_inputs': tree_manifest(TASK/'public')}

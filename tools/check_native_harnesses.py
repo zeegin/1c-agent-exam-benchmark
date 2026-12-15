@@ -170,6 +170,8 @@ def check(name):
                             xml = next((ws / 'out/src/Catalogs').glob('*.xml'))
                             call('get_object_structure', {key: 'Catalog.' + xml.stem})
                         elif isinstance(probe, dict):
+                            if not isinstance(probe.get('tool'), str) or not probe['tool'].strip() or not isinstance(probe.get('arguments', {}), dict):
+                                raise ValueError('Expected probe tool and arguments')
                             arguments = json.loads(json.dumps(probe.get('arguments', {})).replace('{src}', json.dumps(str(ws / 'out/src'))[1:-1]))
                             value = call(probe['tool'], arguments)
                             if probe.get('expect') and probe['expect'] not in json.dumps(value, ensure_ascii=False):
@@ -184,10 +186,12 @@ def check(name):
                         raise ValueError('Native helper did not stop')
             if not native.integrity(ws, run):
                 raise ValueError('Probe changed the supplied harness files')
+        if not native.functional_probe(transcript):
+            raise ValueError('Discovery only. Configure a functional probe before starting an exam.')
         write_json(root / 'probe-evidence.json', transcript)
         receipt = {'accepted': True, 'created_at': utc(), 'profile_sha256': digest(native.profile(name)),
                    'evidence_sha256': digest(root / 'probe-evidence.json'), 'model_requests': 0,
-                   'scope': 'Проверены нативный запуск и чтение каркаса; экзаменационный прогон ещё не выполнялся.'}
+                   'scope': 'Выполнена функциональная проба харнеса. Экзаменационный прогон ещё не выполнялся.'}
     except Exception as error:
         write_json(root / 'probe-evidence.json', transcript)
         receipt = {'accepted': False, 'created_at': utc(), 'profile_sha256': digest(native.profile(name)),

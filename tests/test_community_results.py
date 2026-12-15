@@ -34,6 +34,47 @@ def fixture(root, name='demo-test'):
 
 
 class CommunityBundle(unittest.TestCase):
+    def test_evaluation_pins_original_calibration(self):
+        from tools.community_results import evaluation_calibration
+        from exam_bench.common import digest
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            src=root/'original.json'
+            write(src, {'accepted': True, 'mode':'smoke', 'private':'hidden'})
+            evaluation={'calibration_ref':src.name, 'calibration_sha256':digest(src)}
+            public=evaluation_calibration(root,evaluation)
+            self.assertEqual(public['source_sha256'],digest(src))
+            self.assertEqual(public['mode'],'smoke')
+            self.assertNotIn('private',public)
+            write(src, {'accepted': True,'mode':'full'})
+            with self.assertRaises(ValueError):evaluation_calibration(root,evaluation)
+            with self.assertRaises(ValueError):evaluation_calibration(root,{})
+
+    def test_pr_is_one_new_submission_or_code_only(self):
+        from tools import validate_community_pr as pr
+        with tempfile.TemporaryDirectory() as td, patch.object(pr,'ROOT',Path(td)):
+            def git(*args):
+                return subprocess.check_output(['git',*args],cwd=td).decode().strip()
+            def commit():
+                git('add','.')
+                git('-c','user.name=Fixture','-c','user.email=fixture@example.org','commit','-qm','fixture')
+                return git('rev-parse','HEAD')
+            git('init','-q')
+            old=fixture(Path(td),'original')
+            base=commit()
+            (Path(td)/'code').write_text('ok')
+            commit()
+            pr.check(base)
+            fixture(Path(td),'first')
+            commit()
+            pr.check(base)
+            fixture(Path(td),'second')
+            last=commit()
+            with self.assertRaises(ValueError):pr.check(base)
+            (old/'extra').write_text('new')
+            commit()
+            with self.assertRaises(ValueError):pr.check(last)
+
     def test_requires_complete_immutable_bundle(self):
         with tempfile.TemporaryDirectory() as td:
             f = fixture(Path(td))
@@ -97,11 +138,13 @@ class CommunityBundle(unittest.TestCase):
         from tools.community_results import regrade_reasons
         with tempfile.TemporaryDirectory() as td:
             f = fixture(Path(td))
-            current = grading_fingerprint()
-            self.assertEqual(current['claude.py'], NEW)
+            # The telemetry exception covers only this historical pair. The current delivery code has changed.
+            live = grading_fingerprint()
+            current = {**live, 'claude.py': NEW}
             previous = {**current, 'claude.py': OLD}
             write(f / 'grading-implementation.json', previous)
             self.assertEqual(regrade_reasons(f, current), [])
+            self.assertEqual(regrade_reasons(f, live), [{'id':'grader_changed','files':['claude.py']}])
             self.assertEqual(regrade_reasons(f, {**current, 'grader.py': 'changed'}),
                              [{'id': 'grader_changed', 'files': ['grader.py']}])
 

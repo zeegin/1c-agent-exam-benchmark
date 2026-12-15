@@ -19,7 +19,7 @@ from .isolation import wrapped, verify
 from .process import supervise
 from .submission import extra_sections, freeze, validate, UnsupportedBindings
 from .harness import verify_package, stop_owned_runtimes, is_unica
-from .materials import solver_prompt, verify_delivery_plan
+from .materials import solver_prompt, verify_delivery_plan, copy_public
 from .mcp_toolkit import NAME as TOOLKIT
 from .stdio_harnesses import is_stdio_harness
 from .runtime import platform_binary, cache_directory, child_environment, machine_identity, require_execution_mode, settings
@@ -194,7 +194,7 @@ def prepare(plan, run, starter, task, client, auth_seed, starter_dt=None):
     if starter_dt is not None:
         shutil.copyfile(starter_dt, ws / 'starter.dt')
     shutil.copytree(starter, ws / 'out/src')
-    shutil.copytree(task / 'public', ws / 'task')
+    copy_public(task, ws / 'task', plan)
     runtime = ws / 'client-home'
     runtime.mkdir(mode=0o700)
     write_json(runtime / 'settings.json', SETTINGS)

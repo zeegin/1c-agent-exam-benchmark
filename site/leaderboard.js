@@ -2,8 +2,9 @@
 // results highlighted with a send button. A row expands into violations and, locally, the agent log.
 import {loadPenaltyMetadata, renderCharges} from './penalty-cards.js';
 import {estimateApiCost, API_PRICES} from './api-cost.js';
+import {validResultCatalog, outsideCatalog, catalogNotice, inconsistentConditions} from './result-catalog.js';
 
-const penaltyMetadata = await loadPenaltyMetadata();
+let penaltyMetadata;
 const $ = id => document.getElementById(id);
 const node = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 const number = v => String(v).replace('.', ',');
@@ -18,11 +19,11 @@ const harnessName = h => !h || h === 'none' ? 'Без харнеса' : h;
 const systems = {Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'};
 const arch = a => ({amd64: 'x64', x86_64: 'x64', arm64: 'arm64', aarch64: 'arm64'})[String(a).toLowerCase()] || a;
 const isolation = {'dedicated-host': 'без песочницы', macos: 'песочница macOS', bubblewrap: 'песочница Linux'};
-let rows = [], sort = {key: 'penalties', dir: 1}, local = null, submit = null;
+let rows = [], sort = {key: 'penalties', dir: 1}, local = null, submit = null, resultCatalog = null;
 
 export function fromCommunity(r) {
   const v = r.result, c = r.conditions || {}, m = r.measurement || {};
-  return {id: r.id, local: false, model: v.model, agent: c.client || (String(v.model).startsWith('claude') ? 'claude' : 'codex'),
+  return {id: r.id, local: false, conditions: c, revision: r.grader_revision_sha256, model: v.model, declaredModel: c.model, declaredHarness: c.harness, declaredAgent: c.client, agent: c.client || 'не указан',
     agentVersion: c.client_version, effort: c.reasoning_effort, harness: v.harness, e: v, limit: c.solve_timeout_seconds,
     tokens: c.tokens || {}, tools: c.tools || {}, env: m.environment || {}, author: m.operator || {}, date: v.created_at,
     download: r.download, sha: r.archive_sha256, verification: r.verification, ownerVerification: r.owner_verification, sourceContext: r.source_context, regrade: r.regrade_required || [],
@@ -31,7 +32,7 @@ export function fromCommunity(r) {
 
 export function fromLocal(item) {
   const e = item.evaluation, run = item.run || {}, m = item.measurement || {};
-  return {id: item.job_id, local: true, item, model: run.model || e.model, agent: run.client || 'codex', agentVersion: run.client_version,
+  return {id: item.job_id, local: true, item, model: e.model || run.model, declaredModel: run.model, declaredHarness: run.harness, declaredAgent: run.client, agent: run.client || 'не указан', agentVersion: run.client_version,
     effort: run.reasoning_effort, harness: item.harness, e, limit: run.solve_timeout_seconds, tokens: run.tokens || {},
     tools: run.tools || {}, env: m.environment || {}, author: m.operator || {}, date: e.created_at,
     sourceContext: 'api/source-context?id=' + encodeURIComponent(item.job_id)};
@@ -42,8 +43,48 @@ const REGRADE = {grader_changed: r => 'Оценено прежней верси�
   adapter_not_in_repository: () => 'Привязки адаптированы кодом, которого нет в репозитории.',
   original_submission_refused: () => 'Исходная сдача агента не прошла приёмку; оценены привязки без доказательства адаптера.'};
 const stale = r => (r.regrade || []).length > 0;
-const exact = r => r.e.score != null && !r.e.infrastructure_errors && !stale(r);
-const value = r => Number(exact(r) ? r.e.score : Math.max(0, r.e.score_upper_bound ?? 0));
+const numeric = x => (typeof x === 'number' || typeof x === 'string' && x.trim() !== '') && Number.isFinite(Number(x));
+const exact = r => numeric(r.e.score);
+const value = r => exact(r) ? Number(r.e.score) : numeric(r.e.score_upper_bound) ? Number(r.e.score_upper_bound) : -Infinity;
+
+export function scoreLabel(e) {
+  if (numeric(e.score)) return `${number(e.score)} из 5`;
+  return numeric(e.score_upper_bound) ? `не выше ${number(e.score_upper_bound)} из 5` : '—';
+}
+
+function cohort(r) {
+  const c = r.conditions || {};
+  return [limitKey(r.limit), c.network_profile, r.env?.isolation, r.e.platform, c.statement_sha256,
+    c.starter_dt_sha256, c.execution_policy_sha256, r.revision, c.time_series || limitKey(r.limit)];
+}
+
+export function comparisonReason(r) {
+  if (r.local) return 'Локальная попытка';
+  if (stale(r)) return 'Нужен пересчёт';
+  if (r.e.infrastructure_errors !== false || r.e.not_assessed !== 0 || r.e.counts?.inconclusive ||
+      r.verification === 'repository_owner_incomplete') return 'Проверка неполная';
+  if (!exact(r)) return 'Точный балл не установлен';
+  if (r.e.comparison_eligible !== true || r.verification !== 'repository_owner') return 'Нет подтверждённого допуска к сравнению';
+  if (inconsistentConditions(r).length || (r.env?.network_profile && r.env.network_profile !== r.conditions?.network_profile))
+    return 'Условия противоречат друг другу';
+  if (cohort(r).some(x => !x || x === 'unknown')) return 'Указаны не все условия серии';
+  return '';
+}
+
+export function rankPlaces(records) {
+  const groups = new Map(), places = new Map();
+  for (const r of records) {
+    if (comparisonReason(r)) continue;
+    const key = JSON.stringify(cohort(r));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  for (const group of groups.values()) {
+    group.sort((a, b) => value(b) - value(a) || a.e.solve_seconds - b.e.solve_seconds);
+    group.forEach((r, i) => places.set(r.id, i + 1));
+  }
+  return places;
+}
 const keys = {score: r => value(r) + (exact(r) ? 0.001 : 0), solve: r => r.e.solve_seconds, tokens: r => r.tokens.fresh_input ?? -1,
   date: r => Date.parse(r.date) || 0};
 
@@ -127,7 +168,7 @@ function revisionHistory(r) {
     node('p', 'Это пересчёты одного прогона, а не дополнительные попытки агента. В таблице показана последняя оценка. Каждый пакет сохранён отдельно.', 'why'));
   for (const old of r.history) {
     const revision = node('details');
-    const score = old.e.score != null ? `${number(old.e.score)} из 5` : `не выше ${number(Math.max(0, old.e.score_upper_bound ?? 0))} из 5`;
+    const score = scoreLabel(old.e);
     revision.append(node('summary', `${old.date ? new Date(old.date).toLocaleString('ru-RU') : old.id} · ${score}`),
       node('p', old.id, 'why'), violations(old));
     const download = node('a', 'Скачать эту оценку и решение XML/DT', 'btn small');
@@ -220,7 +261,7 @@ function openRun(r) {
   close.addEventListener('click', () => dialog.close());
   header.append(heading, close);
   const metrics = node('div', null, 'run-metrics');
-  const score = exact(r) ? `${number(r.e.score)} / 5` : `≤ ${number(Math.max(0, r.e.score_upper_bound ?? 0))} / 5`;
+  const score = scoreLabel(r.e);
   for (const [value, label] of [[score, exact(r) ? 'оценка' : 'верхняя граница оценки'],
     [r.e.charges?.length || 0, 'начисленных штрафов'], [r.e.counts?.pass || 0, 'проверок пройдено']]) {
     const metric = node('div'); metric.append(node('strong', value), node('span', label)); metrics.append(metric);
@@ -263,6 +304,15 @@ function openRun(r) {
   checks.append(node('p', `Пунктов каталога без оценки: ${r.e.not_assessed ?? '—'}. Непроверенные пункты не считаются выполненными.`, 'run-coverage'));
   if (r.e.binding_compatibility) checks.append(node('p', 'Для проверки потребовалась адаптация привязок объектов.', 'why'));
   const conditions = node('section'); conditions.append(node('h3', 'Как агент решал задачу'));
+  conditions.append(node('p', comparisonReason(r) || 'Допущено к сравнению внутри серии.'));
+  if (r.e.grade_ms != null) conditions.append(node('p', 'Независимая проверка заняла ' + minutes(r.e.grade_ms / 1000)));
+  const demo = {present:'есть документы', missing:'нет документов', shared_only:'только общие документы', not_assessed:'не установлено'};
+  for (const [section, state] of Object.entries(r.e.demo_sections || {})) {
+    conditions.append(node('p', 'Демонстрация · ' + ({BU:'БУ', OU:'ОУ', PR:'ПР'}[section] || section) + ' · ' + (demo[state] || state)));
+  }
+  if (catalogNotice(r, resultCatalog)) conditions.append(node('p', catalogNotice(r, resultCatalog), 'catalog-explanation'));
+  const mismatches = inconsistentConditions(r);
+  if (mismatches.length) conditions.append(node('p', `Условия не совпадают в данных запуска и оценки: ${mismatches.join(', ')}. Проверьте исходный пакет.`, 'catalog-explanation'));
   const env = r.env || {}, hw = env.hardware || {};
   const list = node('dl', null, 'run-facts');
   for (const [label, value] of [['Модель', r.model], ['Агент', [agents[r.agent] || r.agent, r.agentVersion].filter(Boolean).join(' ')],
@@ -320,14 +370,14 @@ function render() {
   const visible = rows.filter(filtersMatch).sort((a, b) => (sort.key === 'penalties'
     ? comparePenalties(a, b, sort.dir) : sort.dir * (keys[sort.key](a) - keys[sort.key](b))) || a.e.solve_seconds - b.e.solve_seconds);
   // Places count only accepted results with an exact score, in score order.
-  const ranked = rows.filter(r => !r.local && exact(r)).sort((a, b) => value(b) - value(a) || a.e.solve_seconds - b.e.solve_seconds);
-  const places = new Map(ranked.map((r, i) => [r.id, i + 1]));
+  const places = rankPlaces(rows);
   for (const th of document.querySelectorAll('.sort')) th.dataset.dir = th.dataset.key === sort.key ? (sort.dir > 0 ? 'asc' : 'desc') : '';
   $('rows').replaceChildren(...visible.flatMap(r => {
     const tr = node('tr', null, 'row-main' + (r.local ? ' mine' : ''));
     const place = node('td', r.local ? 'ваш' : places.has(r.id) ? String(places.get(r.id)) : '—', 'num place');
+    place.title = comparisonReason(r) || 'Место в своей серии';
     const score = node('td');
-    score.append(node('b', exact(r) ? `${number(r.e.score)} из 5` : `не выше ${number(Math.max(0, r.e.score_upper_bound))} из 5`, 'score-value'));
+    score.append(node('b', scoreLabel(r.e), 'score-value'));
     sub(score, grades[r.e.grade]);
     if (stale(r)) { const b = node('span', 'требуется пересчёт', 'badge warn'); b.title = 'Оценка выполнена прежним грейдером; подробности внутри прогона.'; score.append(b); }
     sub(score, penaltyLabel(r.e));
@@ -343,6 +393,18 @@ function render() {
     const who = node('td'); who.append(node('b', r.model));
     sub(who, [agents[r.agent] || r.agent, r.agentVersion, r.effort].filter(Boolean).join(' · '));
     sub(who, harnessName(r.harness));
+    const outside = outsideCatalog(r, resultCatalog);
+    if (outside.length) {
+      const badge = node('span', `Вне каталога: ${outside.join(', ')} · возможна частная сборка`, 'catalog-badge');
+      badge.title = catalogNotice(r, resultCatalog);
+      who.append(badge);
+    }
+    const mismatches = inconsistentConditions(r);
+    if (mismatches.length) {
+      const badge = node('span', `Условия не совпадают: ${mismatches.join(', ')}`, 'catalog-badge');
+      badge.title = 'Данные запуска и оценки расходятся; проверьте исходный пакет.';
+      who.append(badge);
+    }
     const time = node('td', minutes(r.e.solve_seconds), 'num'); sub(time, limitKey(r.limit) === 'unknown' ? 'лимит не указан' : `лимит ${limitLabel(r.limit)}`);
     const estimate = estimateApiCost(r.model, r.tokens);
     const tok = node('td', null, 'num cost-cell');
@@ -369,12 +431,20 @@ function render() {
     return [tr];
   }));
   const mine = visible.filter(r => r.local).length;
-  $('summary').textContent = `${visible.length} из ${rows.length}` + (mine ? ` · локальных: ${mine}` : '');
+  $('summary').textContent = `${visible.length} из ${rows.length}` + (mine ? ` · локальных: ${mine}` : '')
+    + (!resultCatalog ? ' · каталог стенда недоступен: условия не сверены' : '');
   $('empty').hidden = visible.length > 0;
   $('empty').textContent = rows.length ? 'Нет результатов с такими условиями.' : 'Пока нет результатов. Сделайте замер и отправьте его в рейтинг.';
 }
 
 async function load() {
+  try {
+    const response = await fetch('result-catalog.json', {cache: 'no-store'});
+    if (!response.ok) throw new Error();
+    const catalog = await response.json();
+    if (!validResultCatalog(catalog)) throw new Error();
+    resultCatalog = catalog;
+  } catch { resultCatalog = null; }
   let community = [];
   try {
     const response = await fetch('community.json', {cache: 'no-store'});
@@ -397,15 +467,18 @@ async function load() {
   render();
 }
 
-for (const id of ['f-agent', 'f-model', 'f-harness', 'f-limit']) $(id).addEventListener('change', render);
-$('mobile-sort').addEventListener('change', () => {
-  const key = $('mobile-sort').value;
-  sort = {key, dir: key === 'solve' || key === 'tokens' || key === 'penalties' ? 1 : -1};
-  render();
-});
-for (const th of document.querySelectorAll('.sort')) th.addEventListener('click', () => {
-  sort = {key: th.dataset.key, dir: sort.key === th.dataset.key ? -sort.dir : (th.dataset.key === 'solve' || th.dataset.key === 'tokens' || th.dataset.key === 'penalties' ? 1 : -1)};
-  $('mobile-sort').value = sort.key;
-  render();
-});
-load();
+if (typeof document !== 'undefined') {
+  penaltyMetadata = await loadPenaltyMetadata();
+  for (const id of ['f-agent', 'f-model', 'f-harness', 'f-limit']) $(id).addEventListener('change', render);
+  $('mobile-sort').addEventListener('change', () => {
+    const key = $('mobile-sort').value;
+    sort = {key, dir: key === 'solve' || key === 'tokens' || key === 'penalties' ? 1 : -1};
+    render();
+  });
+  for (const th of document.querySelectorAll('.sort')) th.addEventListener('click', () => {
+    sort = {key: th.dataset.key, dir: sort.key === th.dataset.key ? -sort.dir : (th.dataset.key === 'solve' || th.dataset.key === 'tokens' || th.dataset.key === 'penalties' ? 1 : -1)};
+    $('mobile-sort').value = sort.key;
+    render();
+  });
+  load();
+}

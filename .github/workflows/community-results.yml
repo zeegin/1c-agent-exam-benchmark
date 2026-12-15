@@ -1,7 +1,7 @@
 name: Community submission integrity
 on:
   pull_request:
-    paths: ['community/results/**', 'tools/community_results.py', 'tests/test_community_results.py']
+    paths: ['community/results/**', 'tools/community_results.py', 'tests/test_community_results.py', 'tools/validate_community_pr.py', 'tests/test_result_revisions.py', '.github/workflows/community-results.yml']
 permissions:
   contents: read
 jobs:
@@ -20,3 +20,4 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - run: python -m unittest discover -s tests -p test_community_results.py
+      - run: python -m unittest discover -s tests -p test_result_revisions.py
