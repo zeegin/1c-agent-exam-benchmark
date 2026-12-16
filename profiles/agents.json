@@ -6,6 +6,18 @@
       "default_model": "gpt-6.1-sol",
       "models": [
         {
+          "id": "gpt-6.3-astra",
+          "label": "GPT-6.3 Astra"
+        },
+        {
+          "id": "gpt-6.2-astra",
+          "label": "GPT-6.2 Astra"
+        },
+        {
+          "id": "gpt-6.2-sol",
+          "label": "GPT-6.2 Sol"
+        },
+        {
           "id": "gpt-6.1-sol",
           "label": "GPT-6.1 Sol"
         },
@@ -43,6 +55,10 @@
       "label": "Claude Code",
       "default_model": "claude-opus-5-5",
       "models": [
+        {
+          "id": "claude-fable-5-2",
+          "label": "Claude Fable 5.2"
+        },
         {
           "id": "claude-opus-5-5",
           "label": "Claude Opus 5.5"

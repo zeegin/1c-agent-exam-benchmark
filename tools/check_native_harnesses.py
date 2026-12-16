@@ -61,7 +61,9 @@ def seal(name, target='windows-x64'):
     root = ROOT / '.local/harnesses' / name
     write_json(root / 'package-manifest.json', tree_manifest(root / 'package'))
     legacy=ROOT/'profiles'/(name+'-macos.json')
-    provenance={}
+    descriptor = ROOT / 'harnesses' / (name + '.json')
+    doc = json.loads(descriptor.read_text(encoding='utf-8')) if descriptor.is_file() else {}
+    provenance = {key: doc[key] for key in ('source_commit', 'source_branch') if key in doc}
     if legacy.is_file():
         original=json.loads(legacy.read_text(encoding='utf-8'))
         provenance={key:original[key] for key in ('source_commit','source_repository','source_branch','release') if key in original}
@@ -70,7 +72,7 @@ def seal(name, target='windows-x64'):
         provenance.update(source_commit=manifest['source']['commit'],source_repository=manifest['source']['repository'],release=manifest['release']['tag'])
     skills_root=root/'package'/native.entry(name).get('skills','skills')
     provenance['skills']=sorted(p.parent.name for p in skills_root.glob('*/SKILL.md'))
-    if name=='mcp-toolkit-1.9.0':
+    if probe_kind(name) == 'toolkit':
         from exam_bench.mcp_toolkit import EPF
         provenance['release_asset_sha256']=digest(root/'package'/EPF)
     write_json(native.profile(name), {**provenance,'schema_version': 1, 'id': name + '-' + target.split('-')[0] + '-native-v1', 'additional_harness': name,
@@ -100,7 +102,7 @@ def check(name):
             harness, _ = native.configure(name, ws, ws / 'client-home', run, require_probe=False)
             package = Path(harness['package_path'])
             if probe == 'skill-script':
-                script = ws / '.codex/skills/meta-info/scripts/meta-info.py'
+                script = ws / 'client-home/skills' / name / 'meta-info/scripts/meta-info.py'
                 xml = next((ws / 'out/src/Catalogs').glob('*.xml'))
                 env = {**os.environ, **harness['worker_env']}
                 result = subprocess.run([sys.executable, str(script), '-ObjectPath', str(xml), '-Mode', 'overview'],

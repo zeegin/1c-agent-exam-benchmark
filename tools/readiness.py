@@ -281,19 +281,48 @@ def expected_machine(pick):
 
 def calibration_state(root, pick):
     """ok / stale / missing for the calibration matching the selected platform and grader."""
-    from exam_bench.preflight import verify_calibration
+    from tools.stand_calibration import resolve
     path = root / '.local/demo/config.json'
     if not path.is_file():
         return 'missing', None
     try:
         cfg = read(path)
-        calibration = read(root / cfg['calibration'])
-        verify_calibration(calibration)
+        cfg, calibration = resolve(root, cfg, expected_machine(pick))
     except (OSError, KeyError, ValueError):
         return 'stale', 'Грейдер обновился — проверьте его заново.'
     if calibration.get('machine') != expected_machine(pick):
         return 'stale', 'Проверка делалась для другой платформы или режима изоляции — проверьте заново.'
-    return 'ok', cfg
+    return 'ok', calibration.get('mode', 'full')
+
+
+def starter_available(root):
+    # Portable MCP probes need a verified starter copy, not a scoring result.
+    from exam_bench.common import tree_manifest
+    from tools.demo_runner import config, local_path
+    try:
+        cfg = config(root)
+        src = local_path(root, cfg['starter_source'])
+        return ((src / 'Configuration.xml').is_file() and local_path(root, cfg['machine_config']).is_file()
+                and tree_manifest(src) == read(local_path(root, cfg['starter_source_manifest'])))
+    except (OSError, KeyError, ValueError):
+        return False
+
+
+def toolkit_failure(folder, reason):
+    # The 1C client may exit before the EPF writes its first autostart signal.
+    if reason != '1C MCP Toolkit did not start: signal None':
+        return reason
+    latest = max(folder.glob('probe-*/'), default=None)
+    if latest:
+        log = latest / 'mcp-toolkit.platform.log'
+        try:
+            if log.resolve().is_relative_to(folder.resolve()):
+                with log.open(encoding='utf-8-sig', errors='replace') as stream:
+                    if 'не найдена лицензия' in stream.read(4096).casefold():
+                        return 'для отдельного сеанса 1С не найдена лицензия'
+        except OSError:
+            pass
+    return 'сеанс 1С завершился до запуска MCP Toolkit'
 
 
 def harness_steps(root, action, calibrated):
@@ -302,6 +331,7 @@ def harness_steps(root, action, calibrated):
     from tools.prepare_native_harnesses import catalogue, legacy, target
     options = {h['id']: h for h in harness_options(root) if h['id'] != 'none'}
     working = action.get('phase') == 'working' and action.get('action') == 'harness'
+    has_starter = calibrated or starter_available(root)
     items = []
     for name, doc in catalogue().items():
         version = doc.get('version', '')
@@ -319,8 +349,14 @@ def harness_steps(root, action, calibrated):
                 and not (action.get('action') == 'harness' and action.get('id') == name):
             from tools.prepare_native_harnesses import legacy_message
             item.update(state='failed', note=legacy_message(name))
+        elif name in options and not receipt.exists():
+            note = ('При первом открытии обработки подтвердите запуск в тестовой 1С.'
+                    if doc.get('probe') == 'toolkit' else 'Установлен. Осталось проверить на каркасе.')
+            item.update(state='installed', note=note, action={'id': 'prepare-harness', 'label': 'Проверить'})
         elif name in options:
             reason = read(receipt).get('reason') if receipt.is_file() else None
+            if doc.get('probe') == 'toolkit':
+                reason = toolkit_failure(receipt.parent, reason)
             item.update(state='failed', note='Проверка на каркасе не пройдена' + (': ' + reason if reason else '.'),
                         action={'id': 'prepare-harness', 'label': 'Повторить проверку'})
         else:
@@ -328,9 +364,9 @@ def harness_steps(root, action, calibrated):
             item.update(state='failed' if failed else 'absent',
                         note=(action.get('error') or 'Подготовка не завершилась.') if failed else 'Не установлен.',
                         action={'id': 'prepare-harness', 'label': 'Подготовить'})
-        if item['action'] and not calibrated:
+        if item['action'] and not has_starter:
             item['action'] = None
-            item['note'] += ' Подготовка станет доступна после проверки грейдера.'
+            item['note'] += ' Сначала подготовьте каркас 1С.'
         items.append(item)
     return items
 
@@ -498,7 +534,12 @@ def snapshot(root=ROOT):
                       None if starter_ok else 'Восстановите файл: git checkout -- ' + STARTER))
 
     prior_ok = all(s['state'] == 'ok' for s in steps if s['id'] in ('platform', 'protection', 'isolation', 'starter'))
-    if working and action.get('action') == 'setup':
+    from tools.stand_calibration import active, progress
+    full = active(root)
+    if full:
+        steps.append(step('calibration', 'Калибровка грейдера', 'working',
+                          'Идёт полная проверка в 1С. Вкладку можно закрыть.'))
+    elif working and action.get('action') == 'setup':
         steps.append(step('calibration', 'Проверка грейдера', 'working', calibration_progress(root),
                           'Можно закрыть страницу: работа продолжится.'))
     elif not prior_ok:
@@ -508,7 +549,7 @@ def snapshot(root=ROOT):
         failed = action.get('action') == 'setup' and action.get('phase') == 'failed'
         if state == 'ok':
             steps.append(step('calibration', 'Проверка грейдера', 'ok',
-                              'Грейдер работает на этой машине.'))
+                              'Полная калибровка пройдена.' if info == 'full' else 'Грейдер работает на этой машине.'))
         elif failed:
             steps.append(step('calibration', 'Проверка грейдера', 'missing', action.get('error') or 'Прошлая проверка не прошла.',
                               'Проверьте, что 1С запускается вручную и лицензия активирована, затем повторите. '
@@ -534,8 +575,9 @@ def snapshot(root=ROOT):
                       items=harnesses, optional=True))
 
     required = [s for s in steps if not s.get('optional')]
-    return {'ready': all(s['state'] == 'ok' for s in required), 'busy': working,
-            'busy_action': action.get('action') if working else None, 'steps': steps}
+    return {'ready': all(s['state'] == 'ok' for s in required), 'busy': working or bool(full),
+            'busy_action': action.get('action') if working else 'full-calibration' if full else None,
+            'calibration_progress': progress(full) if full else None, 'steps': steps}
 
 
 def calibration_progress(root):
@@ -543,7 +585,11 @@ def calibration_progress(root):
     latest = setups[-1] if setups else None
     if latest and (latest / 'smoke-check/progress.json').is_file():
         phase = read(latest / 'smoke-check/progress.json').get('phase')
-        return {'positive': 'Проверяем правильное решение на трёх сценариях…', 'mutant': 'Проверяем, что известная ошибка ловится…'}.get(phase, 'Проверяем грейдер…')
+        return {'positive': 'Проверяем правильное решение на трёх сценариях…',
+                'mutant': 'Проверяем решение с известной ошибкой…',
+                'query_parameter': 'Проверяем параметры запросов…',
+                'periodicity': 'Проверяем периодичность регистров…',
+                'characteristics': 'Проверяем характеристики…'}.get(phase, 'Проверяем грейдер…')
     if latest and (latest / 'replay-calibration/progress.json').is_file():
         phase = read(latest / 'replay-calibration/progress.json').get('phase')
         return {'code': 'Сверяем код грейдера…', 'platform': 'Проверочный прогон в 1С…',
@@ -625,6 +671,8 @@ def act(action, data, root=ROOT):
         return {'saved': True}
     if action == 'calibrate':
         state = snapshot(root)
+        if state.get('calibration_progress'):
+            raise ValueError('Уже идёт полная калибровка грейдера.')
         blocking = [s['title'] for s in state['steps'] if s['id'] in ('platform', 'protection', 'isolation', 'starter') and s['state'] != 'ok']
         if blocking:
             raise ValueError('Сначала выполните шаги: ' + ', '.join(blocking))

@@ -43,6 +43,9 @@ def start(action, data, root=ROOT):
         if state and state.get('phase') == 'working':
             raise RuntimeError('Подготовка или отправка уже выполняется')
         if action == 'setup':
+            from tools.stand_calibration import active
+            if active(root):
+                raise RuntimeError('Уже идёт полная калибровка грейдера.')
             # Do not reconfigure a machine while an attempt is active.
             from tools.demo_runner import ACTIVE
             pointer = root / '.local/demo/current.json'

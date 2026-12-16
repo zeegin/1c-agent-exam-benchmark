@@ -2,6 +2,8 @@
 function compareVersions(a, b) {
   const parse = v => /^(\d+)\.(\d+)\.(\d+)(?:-([^+]+))?(?:\+.*)?$/.exec(v || '');
   const x = parse(a), y = parse(b);
+  // The original skills package used a raw commit hash before dated releases.
+  if (Boolean(x) !== Boolean(y)) return x ? 1 : -1;
   if (!x || !y) return String(a || '').localeCompare(String(b || ''), 'en', {numeric: true});
   for (let i = 1; i <= 3; i++) {
     if (Number(x[i]) !== Number(y[i])) return Number(x[i]) - Number(y[i]);

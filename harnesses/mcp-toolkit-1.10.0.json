@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "mcp-toolkit-1.10.0",
+  "label": "1С MCP Toolkit 1.10.0",
+  "version": "1.10.0",
+  "homepage": "https://github.com/ROCTUP/1c-mcp-toolkit",
+  "description": "Обработка 1С с MCP-сервером: агент работает с открытым сеансом 1С.",
+  "probe": "toolkit",
+  "targets": {
+    "windows-x64": {
+      "downloads": {
+        "mcp-toolkit-1.10.0-MCP_Toolkit.epf": {
+          "url": "https://github.com/ROCTUP/1c-mcp-toolkit/releases/download/v1.10.0/MCP_Toolkit.epf",
+          "sha256": "03fd32f3d5bd556c98f30ee789f69ebdfbce8327205eb060af94d6752cd2ca18",
+          "bytes": 2215421
+        }
+      },
+      "install": [
+        {
+          "copy": "mcp-toolkit-1.10.0-MCP_Toolkit.epf",
+          "to": "MCP_Toolkit.epf"
+        },
+        {
+          "github-tree": "ROCTUP/1c-mcp-toolkit",
+          "commit": "ca14a987fa642c8268f77ff2b1ea78716658b1c8",
+          "prefix": "skills/",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.10.0",
+        "label": "1С MCP Toolkit 1.10.0",
+        "command": "{platform}",
+        "registration": "Official EPF; separate 1C client, local HTTP MCP"
+      }
+    },
+    "macos-arm64": {
+      "downloads": {
+        "mcp-toolkit-1.10.0-MCP_Toolkit_macos.epf": {
+          "url": "https://github.com/ROCTUP/1c-mcp-toolkit/releases/download/v1.10.0/MCP_Toolkit_macos.epf",
+          "sha256": "756743b45d99004c880311dec033a4dc261caf7cd7191518f93b33e263f26ced",
+          "bytes": 3092948
+        }
+      },
+      "install": [
+        {
+          "copy": "mcp-toolkit-1.10.0-MCP_Toolkit_macos.epf",
+          "to": "MCP_Toolkit_macos.epf"
+        },
+        {
+          "github-tree": "ROCTUP/1c-mcp-toolkit",
+          "commit": "ca14a987fa642c8268f77ff2b1ea78716658b1c8",
+          "prefix": "skills/",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.10.0",
+        "label": "1С MCP Toolkit 1.10.0",
+        "command": "{platform}",
+        "registration": "Official EPF; separate 1C client, local HTTP MCP"
+      }
+    },
+    "linux-x64": {
+      "downloads": {
+        "mcp-toolkit-1.10.0-MCP_Toolkit_linux.epf": {
+          "url": "https://github.com/ROCTUP/1c-mcp-toolkit/releases/download/v1.10.0/MCP_Toolkit_linux.epf",
+          "sha256": "7830bf6c42e641360140475e97db66b8431bce56a62b35a60864784b472d1585",
+          "bytes": 2063147
+        }
+      },
+      "install": [
+        {
+          "copy": "mcp-toolkit-1.10.0-MCP_Toolkit_linux.epf",
+          "to": "MCP_Toolkit_linux.epf"
+        },
+        {
+          "github-tree": "ROCTUP/1c-mcp-toolkit",
+          "commit": "ca14a987fa642c8268f77ff2b1ea78716658b1c8",
+          "prefix": "skills/",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.10.0",
+        "label": "1С MCP Toolkit 1.10.0",
+        "command": "{platform}",
+        "registration": "Official EPF; separate 1C client, local HTTP MCP"
+      }
+    }
+  },
+  "source_commit": "ca14a987fa642c8268f77ff2b1ea78716658b1c8"
+}

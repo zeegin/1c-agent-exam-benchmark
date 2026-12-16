@@ -1,4 +1,4 @@
-"""Exercise the published Windows MCP processing in a disposable 1C infobase."""
+"""Exercise the published MCP processing in a disposable 1C infobase."""
 import json
 import shutil
 import os
@@ -39,8 +39,13 @@ def grant_platform_cache(ws, evidence, starter_dt):
     shutil.rmtree(ws / 'bootstrap-export')
 
 
-def check(timeout=120):
-    name = toolkit.NAME
+def check(timeout=120, name=toolkit.NAME):
+    from tools.launcher_toolkit import selected_toolkit
+    with selected_toolkit(name):
+        return _check(name, timeout)
+
+
+def _check(name, timeout):
     root = ROOT / '.local/harnesses' / name
     cfg = json.loads((ROOT / '.local/demo/config.json').read_text(encoding='utf-8'))
     os.environ['EXAM_BENCH_CONFIG'] = str(ROOT / cfg['machine_config'])
@@ -73,8 +78,11 @@ def check(timeout=120):
                 if value.get('error'):
                     raise ValueError('Toolkit RPC error: ' + str(value['error']))
                 return value.get('result')
+            # 1C can only write its /Out log inside the sandbox.
+            logs = ws / 'tmp/diagnostics'
+            logs.mkdir()
             try:
-                toolkit.launch(ws, child_environment(ws), evidence, timeout=timeout)
+                toolkit.launch(ws, child_environment(ws), logs, timeout=timeout)
                 rpc('initialize', {'protocolVersion': '2025-03-26', 'capabilities': {}, 'clientInfo': {'name': 'exam-bench', 'version': '1'}})
                 tools = rpc('tools/list')['tools']
                 write_json(root / 'tool-surface.json', tools)
@@ -88,6 +96,11 @@ def check(timeout=120):
             finally:
                 cleanup = toolkit.stop(ws)
                 write_json(evidence / 'cleanup.json', cleanup)
+                for relative in ('mcp-toolkit.platform.log', 'mcp-toolkit/client.log', 'mcp-toolkit/launch.json'):
+                    path = logs / relative
+                    if path.is_file() and path.resolve().is_relative_to(ws):
+                        (evidence / relative).parent.mkdir(exist_ok=True)
+                        shutil.copyfile(path, evidence / relative)
                 if not cleanup['stop_confirmed'] or not cleanup['port_released']:
                     raise ValueError('Toolkit session did not stop or port was not released')
         write_json(evidence / 'transcript.json', transcript)

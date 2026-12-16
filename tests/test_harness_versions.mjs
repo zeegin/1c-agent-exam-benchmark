@@ -33,3 +33,10 @@ test('unversioned custom harnesses remain independent', () => {
   const items = [{id: 'custom', label: 'Custom'}, {id: 'skills', version: 'a1b2c3'}];
   assert.deepEqual(harnessChoices(items, false), items);
 });
+
+test('dated skills supersede the legacy commit while keeping it selectable', () => {
+  const legacy = {id: 'shirokov-skills', family: 'shirokov-skills', version: '920ceda'};
+  const latest = h('2026.12.16', 'ready', legacy.family);
+  assert.deepEqual(harnessChoices([legacy, latest], false), [latest]);
+  assert.deepEqual(harnessChoices([latest, legacy], false, legacy.id), [latest, legacy]);
+});

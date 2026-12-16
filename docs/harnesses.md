@@ -25,21 +25,36 @@
 
 ```sh
 python tools/prepare_native_harnesses.py --list
-python tools/prepare_native_harnesses.py --install --check bsl-analyzer-0.3.2
+python tools/prepare_native_harnesses.py --install --check bsl-analyzer-0.4.9
 ```
 
-### Unica 0.15 RC1
+### Версии в запускаторе
 
-Официальный релиз `v0.15.0-rc.1` доступен для Windows x64, Linux x64 и macOS ARM64.
-Описание `harnesses/unica-0.15.0-rc.1.json` закрепляет runtime и неизменённые skills
-из `unica-marketplace` по размеру и SHA-256. Версии 0.13 и 0.14 остаются доступны
+| Инструмент | Версия |
+| --- | --- |
+| BSL Analyzer | 0.4.9 |
+| BSL Language Server | 1.1.0-rc.11 |
+| Code Index | 1.20.0 |
+| 1С MCP Toolkit | 1.10.0 |
+| RLM Tools BSL | 1.53.0 |
+| Skills Широкова | 16.12.2026, ветка `port-codex-py`, коммит `7f4e514` |
+| Unica | 0.18.0 |
+
+Для проверки MCP Toolkit стенд открывает обработку выбранной версии в отдельной тестовой базе 1С.
+При первом открытии 1С может запросить разрешение. Статус «Готов к экзамену» появится после успешного запроса через MCP.
+
+### Unica 0.18.0
+
+Официальный релиз `v0.18.0` доступен для Windows x64, Linux x64 и macOS ARM64.
+Описание `harnesses/unica-0.18.0.json` закрепляет runtime и неизменённые skills
+из `unica-marketplace` по размеру и SHA-256. Версии 0.13, 0.14 RC1 и 0.15 RC1 остаются доступны
 для повторения прежних замеров. Файлы новой версии имеют отдельные имена в кеше.
 
-На странице «Запуск» в шаге «Инструменты» нажмите «Подготовить» у **Unica 0.15 RC1**.
+На странице «Запуск» в шаге «Инструменты» нажмите «Подготовить» у **Unica 0.18.0**.
 После успешной проверки выберите этот харнес для нового замера. Через терминал:
 
 ```sh
-python tools/prepare_native_harnesses.py --install --check unica-0.15.0-rc.1
+python tools/prepare_native_harnesses.py --install --check unica-0.18.0
 ```
 
 Проверка запускает MCP и читает каркас через `unica.view` без обращения к модели.

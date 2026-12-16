@@ -50,14 +50,14 @@ def local_path(root, value):
 
 def prerequisites(root=ROOT, fresh=True):
     from exam_bench.common import digest, tree_manifest
-    from exam_bench.preflight import verify_calibration
+    from tools.stand_calibration import active, resolve
     from exam_bench.runtime import machine_identity, require_execution_mode
     cfg = config(root)
     os.environ['EXAM_BENCH_CONFIG'] = str(local_path(root, cfg['machine_config']))
     require_execution_mode()
-    calibration_path = local_path(root, cfg['calibration'])
-    calibration = read(calibration_path)
-    verify_calibration(calibration)
+    if active(root):
+        raise ValueError('Идёт полная калибровка грейдера.')
+    cfg, calibration = resolve(root, cfg, machine_identity())
     if calibration['machine'] != machine_identity():
         raise ValueError('Calibration does not match this machine')
     if not Path(machine_identity()['platform_binary']).is_file():
@@ -145,7 +145,7 @@ def harness_options(root=ROOT):
                      and read(profile).get('configuration') == value)
         result.append({'id': name, 'label': value['label'], 'ready': ready,
                        'note': data.get('scope') if ready else
-                       'Нужно вручную разрешить открытие MCP_Toolkit.epf в тестовой 1С.' if name == 'mcp-toolkit-1.9.0' else
+                       'Нужно вручную разрешить открытие MCP_Toolkit.epf в тестовой 1С.' if name.startswith('mcp-toolkit-') else
                        'Нативная проверка ещё не завершена или профиль изменился.'})
     return result
 
@@ -492,8 +492,10 @@ def work(job_id, root=ROOT):
             if series:
                 plan['time_series'] = series
             write_json(job / 'plan.json', plan)
-            result = start(plan, run, local_path(root, cfg['starter_source']), task, client,
-                           Path(state.get('auth') or Path.home() / '.codex/auth.json'), starter_dt=dt)
+            from tools.launcher_toolkit import selected_toolkit
+            with selected_toolkit(selected_harness, agent):
+                result = start(plan, run, local_path(root, cfg['starter_source']), task, client,
+                               Path(state.get('auth') or Path.home() / '.codex/auth.json'), starter_dt=dt)
             if not result['process']['stop_confirmed']:
                 raise RuntimeError('Solver descendants did not stop')
             if not result['submission']['valid']:
