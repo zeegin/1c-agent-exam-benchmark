@@ -58,7 +58,7 @@ function showHarnessPrompt() {
   const dialog = node('dialog', null, 'ask prompt-dialog');
   const text = node('textarea', null, 'review');
   text.value = ADD_HARNESS_PROMPT; text.readOnly = true; text.rows = 18;
-  text.setAttribute('aria-label', 'Промпт для добавления харнеса');
+  text.setAttribute('aria-label', 'Инструкция для агента');
   const copy = node('button', 'Скопировать промпт', 'btn primary'), close = node('button', 'Закрыть', 'btn');
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); }
@@ -67,10 +67,10 @@ function showHarnessPrompt() {
   close.addEventListener('click', () => { dialog.close(); dialog.remove(); });
   dialog.addEventListener('cancel', () => dialog.remove());
   const buttons = node('div', null, 'actions'); buttons.append(copy, close);
-  dialog.append(node('h2', 'Добавить харнес'),
-    node('p', 'Скопируйте промпт и отдайте его своему агенту (Codex или Claude Code), открытому в папке этого репозитория. '
-      + 'В конце промпта допишите параметры харнеса. Агент создаст описание в harnesses/ и проверит установку; '
-      + 'после этого харнес появится здесь с кнопкой «Подготовить».'), text, buttons);
+  dialog.append(node('h2', 'Добавить инструменты'),
+    node('p', 'Откройте Codex или Claude Code в папке проекта и вставьте текст ниже. '
+      + 'В конце укажите параметры инструментов. Агент создаст описание в harnesses/ и проверит установку. '
+      + 'Затем нажмите «Подготовить» в новом наборе.'), text, buttons);
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -166,7 +166,7 @@ function renderSteps(readiness) {
     }
     if (s.items?.length) body.append(groupedHarnessList(s.items, readiness.busy));
     if (s.id === 'harnesses') {
-      const add = node('button', 'Добавить харнес', 'btn small add-harness');
+      const add = node('button', 'Добавить инструменты', 'btn small add-harness');
       add.addEventListener('click', showHarnessPrompt);
       body.append(add);
     }
@@ -190,7 +190,7 @@ function renderLaunch(readiness, demo) {
   const wanted = $('harness').dataset.signature ? $('harness').value : store.get('harness');
   const groups = groupHarnessVersions(harnesses);
   const olderIds = new Set(groups.flatMap(g => g.older.map(h => h.id)));
-  const options = [{id: 'none', label: 'Без харнеса', ready: true}, ...harnessChoices(harnesses, showOlderHarnesses, wanted)
+  const options = [{id: 'none', label: 'Без дополнений', ready: true}, ...harnessChoices(harnesses, showOlderHarnesses, wanted)
     .filter(h => h.state !== 'unavailable')
     .map(h => ({id: h.id, label: h.label + (olderIds.has(h.id) ? ' · предыдущая версия' : ''), ready: h.state === 'ready'}))];
   $('harness-versions').hidden = !olderIds.size;
@@ -216,6 +216,7 @@ function renderLaunch(readiness, demo) {
   }
   if (!$('hours').dataset.loaded) { $('hours').value = store.get('hours') || '0.5'; $('hours').dataset.loaded = '1'; }
   const running = demo.job && ACTIVE.has(demo.job.phase);
+  $('model-choice').dataset.model = $('model').value;
   const selection = models.find(m => m.id === $('model').value);
   if (agent?.state === 'ok' && selection?.issue) {
     agent.state = 'missing';
@@ -223,7 +224,7 @@ function renderLaunch(readiness, demo) {
     readiness.ready = false;
   }
   const model = agent ? `${agent.options.find(o => o.value === agent.selected)?.label}, ${$('model').value}` : null;
-  $('launch-sub').textContent = 'Агент получает билет и каркас, решает его в отдельной рабочей папке, затем стенд проверяет сдачу.'
+  $('launch-sub').textContent = 'Агент решит билет в отдельной папке. Стенд загрузит решение в 1С и проверит его.'
     + (model ? ` Агент: ${model}.` : '');
   $('start').disabled = busy || !readiness.ready || !demo.enabled || running || readiness.busy;
   $('harness').disabled = $('hours').disabled = $('model').disabled = running;
@@ -232,7 +233,8 @@ function renderLaunch(readiness, demo) {
   $('regrade').disabled = busy || running || readiness.busy || !demo.enabled;
   $('start-why').textContent = running ? 'Экзамен уже идёт — следите за ходом ниже.'
     : readiness.busy ? 'Дождитесь окончания подготовки стенда.'
-    : !readiness.ready ? 'Кнопка станет активной, когда все обязательные шаги выше будут отмечены ✓.'
+    : !readiness.ready ? 'Завершите обязательные шаги подготовки.'
+    : !demo.enabled ? 'Запуск отключён. Откройте стенд через start-demo.cmd или start-demo.sh.'
     : 'Используется ваша подписка. Закрытие страницы не прерывает экзамен.';
   const notice = launchError || selection?.issue || selection?.warning;
   $('start-message').className = launchError || selection?.issue ? 'message error' : 'message';
@@ -255,7 +257,7 @@ function renderJob(demo, results, githubReady) {
   }
   const kv = [['Агент', [job.agent === 'claude' ? 'Claude Code' : 'Codex', job.model].filter(Boolean).join(' · ')], ['Окружение', harnessLabel(job.harness)], ['Состояние', PHASES[job.phase] || job.phase],
     ['Прошло', duration(job.elapsed_seconds || 0) + (job.timeout_seconds ? ` · лимит решения ${duration(job.timeout_seconds)}` : '')]];
-  if (job.phase === 'grading') kv.push(['Сценарии', `${job.cases_completed || 0} из 23`]);
+  if (job.phase === 'grading') kv.push(['Получено наблюдений', String(job.cases_completed ?? 0)]);
   $('job-kv').replaceChildren(...kv.map(([k, v]) => { const s = node('span', k + ': '); s.append(node('b', v)); return s; }));
   $('job-activity').textContent = job.phase === 'solving' ? `Агент работает: журнал ${Math.round((job.activity_bytes || 0) / 1024)} КБ.` : '';
   $('job-error').hidden = !job.error;
@@ -264,6 +266,7 @@ function renderJob(demo, results, githubReady) {
   const e = item?.evaluation;
   $('outcome').hidden = !(job.phase === 'finished' && e);
   if (!e || job.phase !== 'finished') return;
+  $('open-report').href = 'report.html?local=' + encodeURIComponent(item.job_id);
   $('outcome-score').textContent = 'Балл ' + scoreText(e);
   const kv2 = [['Проверки', checksText(e)], ['Оценка', gradeText(e) || '—'], ['Без оценки', String(e.not_assessed)], ['Время решения', duration(e.solve_seconds)]];
   $('outcome-kv').replaceChildren(...kv2.map(([k, v]) => { const s = node('span', k + ': '); s.append(node('b', v)); return s; }));
@@ -282,6 +285,7 @@ async function refresh() {
     return;
   }
   $('offline').hidden = true;
+  $('ready-panel').hidden = $('launch-panel').hidden = false;
   const [demo, results, community] = await Promise.all([
     get('api/demo').catch(() => ({enabled: false})), get('api/results').then(r => r.results).catch(() => []),
     get('api/community').catch(() => null)]);

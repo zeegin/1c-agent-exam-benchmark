@@ -338,7 +338,7 @@ class Controller:
         except Exception as problem:
             messages = {'Codex CLI is missing': 'Codex CLI не найден. Проверьте путь после обновления приложения.',
                         'Codex login is missing': 'Нет входа в Codex. Выполните codex login.',
-                        'FR-05 calibration absent or stale': 'Грейдер не проверен или обновился. Пройдите «Проверку грейдера» на странице «Замер».',
+                        'FR-05 calibration absent or stale': 'Грейдер не проверен или обновился. Пройдите «Проверку грейдера» на странице «Запуск».',
                         'Calibration does not match this machine': 'Грейдер проверялся для другой платформы или машины. Проверьте его заново.',
                         '1C platform is missing': 'Не найдена установленная платформа 1С. Проверьте путь в настройках.',
                         'Verified starter source is missing': 'Нет подготовленной каркасной конфигурации. Подготовьте стенд на странице участия.',
@@ -367,7 +367,7 @@ class Controller:
             # The agent, its executable and credential come from discovery on this machine, never from HTTP.
             agent = agent_client(self.root, model) if mode == 'run' else ('codex', None, None)
             if agent is None:
-                raise ValueError('Агент не готов: завершите шаг «Агент» на странице «Замер»')
+                raise ValueError('Агент не готов: завершите шаг «Агент» на странице «Запуск»')
             if mode == 'run':
                 model = model or agents()[agent[0]]['default_model']
                 if not model_allowed(agent[0], model):

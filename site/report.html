@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Разбор попытки · 1С Бенчмарк</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<header><div class="width">
+<a id="back" href="leaderboard.html#heading"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg><span>Все результаты</span></a>
+<a id="download" hidden download><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Скачать решение</a>
+</div></header>
+<main>
+<p id="loading" role="status">Загружаем оценку…</p>
+<article hidden>
+<div class="headline">
+  <div class="title"><h1 id="model"></h1></div>
+  <a class="status" href="#history"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg><span id="status"></span></a>
+</div>
+<p class="caption" id="caption"></p>
+<div class="outcome">
+  <div class="points" id="points"></div>
+  <div class="description"><strong id="verdict"></strong><p id="verdict-note"></p></div>
+</div>
+<p class="context" id="context"></p>
+<nav class="tabs-row" aria-label="Разделы разбора">
+  <a href="#losses" aria-current="location">Штрафы <span id="n-charges"></span></a>
+  <a href="#checks">Требования <span id="n-checks"></span></a>
+  <a href="#conditions">Условия</a>
+  <a href="#history">История <span id="n-history"></span></a>
+</nav>
+<section id="losses">
+  <h2 id="loss-title"></h2>
+  <p class="explain" id="explain"></p>
+  <div id="charges"></div>
+  <div class="action"><button id="expand" hidden>Раскрыть все ошибки</button><a href="leaderboard.html#method">Как считается балл</a></div>
+</section>
+<section id="checks">
+  <h2>Какие требования выполнены</h2>
+  <p class="caption" id="coverage"></p>
+  <div id="requirements"></div>
+</section>
+<section id="conditions">
+  <h2>Как проходил экзамен</h2>
+  <div id="environment"></div>
+  <div class="action" id="local-actions"></div>
+</section>
+<section id="history">
+  <h2>История оценки</h2>
+  <p class="caption" id="history-summary"></p>
+  <div id="revisions"></div>
+  <div id="verification"></div>
+  <details class="raw"><summary>Идентификаторы и контрольные суммы</summary><pre id="hashes"></pre></details>
+</section>
+<footer>Оценка стенда не заменяет аттестацию 1С.</footer>
+</article>
+</main>
+<script type="module" src="report.js"></script>
+</body></html>

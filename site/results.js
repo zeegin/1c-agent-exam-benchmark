@@ -11,11 +11,14 @@ async function refresh() {
   try {
     [results, community, readiness] = await Promise.all([get('api/results').then(r => r.results), get('api/community'), get('api/readiness')]);
   } catch {
-    $('empty').hidden = false;
-    $('empty').textContent = 'Локальный стенд не запущен. Эта страница работает только из клона репозитория.';
+    $('offline').hidden = false;
+    $('empty').hidden = $('history').hidden = true;
+    signature = '';
     return;
   }
-  const next = JSON.stringify([results, community.action, readiness.steps[0]]);
+  $('offline').hidden = true;
+  $('history').hidden = !results.length;
+  const next = JSON.stringify([results, community, readiness.steps.find(s => s.id === 'github')]);
   if (next === signature) return;
   signature = next;
   const githubReady = readiness.steps.find(s => s.id === 'github')?.state === 'ok';
@@ -24,13 +27,20 @@ async function refresh() {
     const e = item.evaluation, tr = node('tr');
     const when = node('td', date(item.started_unix));
     const env = node('td', harnessLabel(item.harness));
-    env.append(node('small', [item.agent === 'claude' ? 'Claude Code' : 'Codex', e?.model || item.model].filter(Boolean).join(' · ')));
+    const model = e?.model || item.model;
+    const client = {claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor'}[item.agent] || item.agent;
+    const details = node('small', [client, model].filter(Boolean).join(' · '));
+    details.dataset.model = model || '';
+    env.append(details);
     if (item.mode === 'regrade') env.append(node('small', e?.binding_compatibility
       ? 'Дополнительная оценка с адаптацией привязок' : 'Повторная оценка сохранённой сдачи'));
     const score = node('td');
     if (e) {
+      const report = node('a', 'Разбор', 'btn small');
+      report.href = 'report.html?local=' + encodeURIComponent(item.job_id);
       score.append(node('b', scoreText(e)));
       if (gradeText(e)) score.append(node('small', gradeText(e)));
+      score.append(report);
     } else {
       score.append(node('span', STATES[item.phase] || item.phase, 'badge' + (item.phase === 'finished' ? '' : item.error ? ' fail' : ' warn')));
       if (item.error) score.append(node('small', item.error));

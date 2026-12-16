@@ -97,7 +97,7 @@ function renderView(container, view) {
   container.append(file);
 }
 
-async function load(ref) {
+export async function loadSourceContext(ref) {
   if (!cached.has(ref)) cached.set(ref, fetch(ref, {cache: 'no-store'}).then(r => {
     if (!r.ok) throw new Error('Исходники для этой оценки недоступны');
     return r.json();
@@ -114,7 +114,7 @@ export function sourceEvidence(charge, index, ref) {
     if (!details.open || loaded) return;
     body.textContent = 'Загружаем исходники решения…';
     try {
-      const data = await load(ref);
+      const data = await loadSourceContext(ref);
       const entry = data.charges?.[index];
       if (!entry || entry.id !== charge.id || entry.reason !== charge.reason) throw new Error('Исходники относятся к другой оценке');
       const views = entry.contexts || [];

@@ -22,10 +22,12 @@ test('model change refreshes the agent step, warning and launch button before an
   };
   const endpoints = {'penalty-info.json': {}, 'api/readiness': {ready: true, busy: false, steps: [agent]},
     'api/demo': {enabled: true}, 'api/results': {results: []}, 'api/community': {}};
+  let poll, offline = false;
   const globals = {
     document: {getElementById, createElement: element},
-    setInterval() {},
+    setInterval(callback) { poll = callback; },
     fetch: async path => {
+      if (offline) return {ok: false};
       assert.ok(Object.hasOwn(endpoints, path), path);
       return {ok: true, json: async () => structuredClone(endpoints[path])};
     }
@@ -48,10 +50,25 @@ test('model change refreshes the agent step, warning and launch button before an
   await setImmediate();
   assert.equal(getElementById('start').disabled, true);
   assert.match(message.textContent, /Обновите/);
+  assert.equal(getElementById('model-choice').dataset.model, 'unsupported');
   assert.match(getElementById('ready-summary').textContent, /Агент/);
   model.value = 'supported';
   model.change();
   await setImmediate();
   assert.equal(getElementById('start').disabled, false);
   assert.match(message.textContent, /не подтверждена/);
+
+  assert.equal(getElementById('model-choice').dataset.model, 'supported');
+  offline = true;
+  poll();
+  await setImmediate();
+  assert.equal(getElementById('offline').hidden, false);
+  assert.equal(getElementById('launch-panel').hidden, true);
+  offline = false;
+  poll();
+  await setImmediate();
+  assert.equal(getElementById('offline').hidden, true);
+  assert.equal(getElementById('ready-panel').hidden, false);
+  assert.equal(getElementById('launch-panel').hidden, false);
+  assert.equal(getElementById('job-panel').hidden, true);
 });

@@ -20,7 +20,7 @@ const VIEWS = ['document', 'ticket', 'rules', 'review', 'starter'];
 const dot = ([cls, text]) => `<span class="st ${cls}"><i></i>${esc(text)}</span>`;
 const paragraph = n => n.split('.').slice(0, 2).join('.');
 
-let data, ticket, book, units, view = 'document', section = null, open = null;
+let data, ticket, book, units, view = 'ticket', section = null, open = null;
 const expanded = new Set();
 
 // Long fragments (tables flattened to one cell per line in the source text) are clamped; the quote stays verbatim.
@@ -41,9 +41,15 @@ const docChip = uid => units[uid] ? `<button class="ref-chip doc-chip" data-goto
 const editHint = (file, id) => `<p class="edit">Править: <code>${esc(file)}</code> → <code>${esc(id)}</code></p>`;
 
 function setView(next) {
-  view = VIEWS.includes(next) ? next : 'document';
+  view = VIEWS.includes(next) ? next : 'ticket';
   section = null; open = null;
-  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
+  document.querySelectorAll('[data-view]').forEach(b => {
+    const selected = b.dataset.view === view;
+    b.setAttribute('aria-selected', String(selected));
+    b.setAttribute('aria-controls', 'view');
+    b.tabIndex = selected ? 0 : -1;
+  });
+  $('view').setAttribute('aria-labelledby', 'tab-' + view);
   history.replaceState(null, '', '#' + view);
   render();
 }
@@ -229,8 +235,8 @@ function renderDocument() {
 function render() {
   const doc = book.sources.ATT83PL;
   const notes = {
-    ticket: 'Текст условия билета по разделам. Под каждым фрагментом — требования, которые стенд из него вывел. Нажмите на требование, чтобы увидеть, как оно проверяется.',
-    rules: 'Перечень ошибок со штрафами из методики 1С — общий для всех билетов. Нажмите на пункт: как стенд его проверяет и что он значит для этого билета.',
+    ticket: 'Числа рядом с разделом показывают, сколько требований стенд проверяет хотя бы частично и сколько их всего.',
+    rules: 'Выберите ошибку из методики 1С, чтобы узнать размер штрафа и условия его применения к этому билету.',
     review: 'Уточнения стенда к документу 1С и ответы на вопросы по билету.',
     document: '',
     starter: 'Конфигурация, с которой агент начинает работу. Общая для всех билетов.',
@@ -265,7 +271,19 @@ document.addEventListener('change', e => {
   window.scrollTo({top: $('view').offsetTop - 16});
 });
 
+document.querySelector('[role=tablist]').addEventListener('keydown', event => {
+  const tabs = [...event.currentTarget.querySelectorAll('[data-view]')];
+  const index = tabs.indexOf(event.target);
+  const target = {Home: 0, End: tabs.length - 1, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+    ArrowRight: (index + 1) % tabs.length}[event.key];
+  if (index < 0 || target == null || !data) return;
+  event.preventDefault();
+  tabs[target].focus();
+  setView(tabs[target].dataset.view);
+});
+
 document.addEventListener('click', e => {
+  if (!data) return;
   const more = e.target.closest('[data-expand]');
   if (more) { e.stopPropagation(); expanded.add(more.dataset.expand); render(); return; }
   const go = e.target.closest('[data-goto]');
@@ -273,7 +291,12 @@ document.addEventListener('click', e => {
   const tab = e.target.closest('[data-view]'), sec = e.target.closest('[data-section]'), it = e.target.closest('[data-open]');
   if (tab) setView(tab.dataset.view);
   if (sec) { section = sec.dataset.section; open = null; render(); window.scrollTo({top: $('view').offsetTop - 16}); }
-  if (it) { open = open === it.dataset.open ? null : it.dataset.open; render(); }
+  if (it) {
+    const id = it.dataset.open;
+    open = open === id ? null : id;
+    render();
+    document.querySelector('[data-open="' + CSS.escape(id) + '"]')?.focus({preventScroll: true});
+  }
 });
 
 fetch('checks.json', {cache: 'no-store'}).then(r => r.json()).then(json => {

@@ -525,12 +525,12 @@ def snapshot(root=ROOT):
     harnesses = harness_steps(root, action, calibrated)
     usable = [h for h in harnesses if h['state'] != 'unavailable']
     ready_count = sum(h['state'] == 'ready' for h in usable)
-    steps.append(step('harnesses', 'Харнесы', 'working' if any(h['state'] == 'preparing' for h in usable) else
+    steps.append(step('harnesses', 'Инструменты', 'working' if any(h['state'] == 'preparing' for h in usable) else
                       'ok' if usable and ready_count == len(usable) else 'optional',
                       f'Подготовлено версий: {ready_count} из {len(usable)} для этой ОС.' if usable else
-                      'Для этой ОС пакетов харнесов пока нет. Доступен замер без харнеса.',
-                      'Необязательно. Подготовленный харнес появится в выборе окружения для экзамена. '
-                      'Свой харнес — файл harnesses/<id>.json, формат описан в docs/harnesses.md.',
+                      'Для этой ОС пока нет пакетов. Можно начать экзамен без дополнений.',
+                      'Этот шаг можно пропустить. Подготовленные наборы появятся в условиях экзамена. '
+                      'Чтобы подключить свой набор, нажмите «Добавить инструменты».',
                       items=harnesses, optional=True))
 
     required = [s for s in steps if not s.get('optional')]

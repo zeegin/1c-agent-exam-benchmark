@@ -4,26 +4,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Замер агента на экзамене 1С: проверка готовности стенда, запуск агента и оценка решения в настоящей 1С.">
-<title>Замер · Экзамен 1С</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23d9622b'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Запуск экзамена · 1С Бенчмарк</title>
+<link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css"><script type="module" src="nav.js"></script><script type="module" src="measure.js"></script>
 </head>
 <body>
+<nav class="tabs"></nav>
 <main class="page">
-  <nav class="tabs"></nav>
   <header class="head">
-    <h1>Замер</h1>
-    <p class="lead">Подготовьте стенд, запустите агента и оцените решение в 1С.</p>
+    <h1>Запуск экзамена</h1>
+    <p class="lead">Выберите агента и проверьте настройки. Для экзамена используйте отдельный компьютер или виртуальную машину с учебными базами.</p>
   </header>
 
   <section class="panel" id="offline" hidden>
-    <h2>Стенд не запущен</h2>
-    <p class="sub">Эта страница работает только из клона репозитория на вашем компьютере.</p>
-    <pre class="review">git clone https://github.com/zeegin/1c-agent-exam-benchmark.git
-cd 1c-agent-exam-benchmark
-python -m venv .venv
-.venv/bin/python -m pip install -e .        # Windows: .venv\Scripts\python
-.venv/bin/python tools/start_demo.py</pre>
+    <h2>Нет связи со стендом</h2>
+    <p>Откройте папку проекта и запустите <code>start-demo.cmd</code> в Windows или <code>./start-demo.sh</code> в macOS и Linux. Перейдите по ссылке, которую покажет терминал.</p>
+    <a class="more-link" href="https://github.com/zeegin/1c-agent-exam-benchmark#readme">Как установить стенд</a>
   </section>
 
   <section class="panel" id="ready-panel">
@@ -34,23 +30,23 @@ python -m venv .venv
   </section>
 
   <section class="panel" id="launch-panel">
-    <h2>2. Запуск экзамена</h2>
+    <h2>2. Условия экзамена</h2>
     <p class="sub" id="launch-sub">Агент получает билет и каркас, затем стенд проверяет решение.</p>
     <div class="launch">
-      <label>Модель<select id="model" class="field"></select></label>
+      <label>Модель<span class="model-choice" id="model-choice"><select id="model" class="field"></select></span></label>
       <div class="harness-choice">
         <div class="harness-heading">
-          <label for="harness">Окружение агента</label>
+          <label for="harness">Инструменты</label>
           <button id="harness-versions" type="button" class="btn small" aria-controls="harness" aria-expanded="false" hidden>Другие версии</button>
         </div>
-        <select id="harness" class="field"><option value="none">Без харнеса</option></select>
+        <select id="harness" class="field"><option value="none">Без дополнений</option></select>
       </div>
       <label>Лимит на решение<select id="hours" class="field">
         <option value="0.5">30 минут</option><option value="1">1 час</option><option value="2">2 часа</option><option value="3">3 часа</option><option value="5">5 часов</option>
       </select></label>
       <button id="start" class="btn primary big" disabled>Начать экзамен</button>
     </div>
-    <p id="regrade-line" class="why" hidden><button id="regrade" class="btn small">Повторить оценку сохранённого решения</button> Проверяет эталонную сдачу стенда заново, без обращения к модели: несколько минут.</p>
+    <p id="regrade-line" class="why" hidden><button id="regrade" class="btn small">Оценить заново</button> Стенд проверит сохранённое эталонное решение без обращения к модели. Это займёт несколько минут.</p>
     <p class="why" id="start-why"></p>
     <p id="start-message" class="message error" role="alert" hidden></p>
   </section>
@@ -67,9 +63,10 @@ python -m venv .venv
     <div id="outcome" hidden>
       <div class="big-score" id="outcome-score"></div>
       <div class="kv" id="outcome-kv"></div>
+      <p><a id="open-report" class="more-link">Разбор результата</a></p>
       <details id="outcome-charges"><summary>Штрафы</summary><ul id="charges"></ul></details>
       <div class="actions" id="submit"></div>
-      <p class="why">Балл — оценка стенда по заранее заданным правилам, не официальная аттестация 1С. Пока часть пунктов не проверяется, показывается верхняя граница.</p>
+      <p class="why">«Не выше» означает, что часть проверок не дала ответа. После полной проверки балл может снизиться. Оценка стенда не заменяет аттестацию 1С.</p>
     </div>
   </section>
 </main>
