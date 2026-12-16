@@ -55,7 +55,7 @@ export function renderSubmit(box, item, community, githubReady, refresh) {
       await post('api/community/prepare', {id: item.job_id}); await refresh();
     }, otherBusy || !githubReady));
   }
-  if (!githubReady && !blocked) children.push(node('small', 'Нужен вход в GitHub на странице «Замер».'));
+  if (!githubReady && !blocked) children.push(node('small', 'Войдите в GitHub на странице «Запуск».'));
   if (action?.phase === 'failed') children.push(node('p', action.error || 'Действие не выполнено.', 'message error'));
   box.replaceChildren(...children);
 }

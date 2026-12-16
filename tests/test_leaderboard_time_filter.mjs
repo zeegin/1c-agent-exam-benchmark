@@ -57,7 +57,7 @@ assert.match(html, /Лимит решения<select id="f-limit"/);
 const css = await readFile(new URL('../site/style.css', import.meta.url), 'utf8');
 assert.match(css, /\.filters \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 assert.match(css, /\.filters \.mobile-sort \{ display: flex; grid-column: auto;/);
-assert.match(css, /\.filters \.why \{ grid-column: auto;/);
+assert.match(css, /\.filters \.link-button \{ grid-column: auto;/);
 
 const {rankPlaces, comparisonReason, scoreLabel} = await import('../site/leaderboard.js');
 const {scoreText} = await import('../site/local.js');
@@ -79,3 +79,32 @@ for (const diff of [{comparison_eligible:false},{comparison_eligible:undefined},
 }
 for (const x of [{...a,regrade:[{id:'grader_changed'}]},{...a,local:true},{...a,verification:'repository_owner_incomplete'}, {...a,env:{}}])
   assert.equal(rankPlaces([x]).size,0);
+
+const {comparisonNote} = await import('../site/leaderboard.js');
+assert.match(comparisonNote(a, b), /одну серию/);
+assert.match(comparisonNote(a, c), /лимит времени/);
+assert.match(comparisonNote({...a, e: {...a.e, platform: '8.5'}}, b), /версия 1С/);
+for (const [invalid, detail] of [
+  [{...a, regrade: [{id:'grader_changed'}]}, /пересчёт/],
+  [{...a, local:true}, /Локальная/],
+  [{...a, e:{...a.e, score:null, score_upper_bound:5}}, /Точный балл/],
+  [{...a, e:{...a.e, counts:{inconclusive:1}}}, /неполная/],
+  [{...a, env:{}}, /не все условия/],
+]) {
+  const note = comparisonNote(invalid, b);
+  assert.match(note, detail);
+  assert.match(note, /нельзя определить победителя/);
+  assert.doesNotMatch(note, /можно сравнивать/);
+}
+
+const {checkCount, compareRows} = await import('../site/comparison.js');
+assert.equal(checkCount({}, 'fail'), null);
+assert.equal(checkCount({rules: [{verdict: 'pass'}]}, 'fail'), 0);
+assert.equal(checkCount({counts: {pass: 0}}, 'pass'), 0);
+assert.equal(checkCount({rules: [{verdict: 'inconclusive'}]}, 'inconclusive'), 1);
+for (const dir of [1,-1]) {
+  const withData = {...a, tokens: {fresh_input: 0}, e: {...a.e, solve_seconds: 12}, date: '2026-01-01'};
+  for (const key of ['tokens','solve','date','score']) {
+    assert.ok(compareRows({...b, e:{}}, withData, {key,dir}) > 0);
+  }
+}

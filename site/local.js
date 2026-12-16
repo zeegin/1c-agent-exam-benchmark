@@ -67,6 +67,6 @@ export function checksText(e) {
   return `${e.counts?.pass || 0} из ${total}`;
 }
 
-export const harnessLabel = id => id === 'none' ? 'Без харнеса' : id;
+export const harnessLabel = id => id === 'none' ? 'Без дополнений' : id;
 
 export const date = unix => new Date(unix * 1000).toLocaleString('ru-RU', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});

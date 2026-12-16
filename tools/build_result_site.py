@@ -171,9 +171,11 @@ def posting_failure(evaluation):
     return None
 
 
-PAGES = ('index.html', 'results.html', 'leaderboard.html', 'checks.html', 'inputs.html')
-SCRIPTS = ('style.css', 'nav.js', 'local.js', 'submit.js', 'harness-prompt.js', 'harness-versions.js', 'measure.js', 'results.js', 'leaderboard.js', 'api-cost.js', 'checks.js', 'scoring-display.js', 'inputs.js', 'penalty-cards.js', 'source-viewer.js', 'result-catalog.js')
-SITE_FILES = PAGES + SCRIPTS
+PAGES = ('report.html', 'index.html', 'results.html', 'leaderboard.html', 'checks.html', 'inputs.html')
+SCRIPTS = ('report.css', 'report.js', 'report-data.js', 'style.css', 'nav.js', 'local.js', 'submit.js', 'harness-prompt.js', 'harness-versions.js', 'measure.js', 'results.js', 'leaderboard.js', 'comparison.js', 'api-cost.js', 'checks.js', 'scoring-display.js', 'inputs.js', 'penalty-cards.js', 'source-viewer.js', 'result-catalog.js')
+IMAGES = ('mark.svg', 'stack.webp',
+          'openai-black.svg', 'openai-white.svg', 'claude.png', 'grok.png')
+SITE_FILES = PAGES + SCRIPTS + IMAGES
 RULEBOOK_INPUTS = {'ledger': 'ledger.json', 'decisions': 'decisions.json', 'examiner': 'examiner.json',
                    'course': 'chistov.json', 'standards': 'standards.json'}
 
@@ -335,37 +337,25 @@ def build(root=ROOT, output=None, catalogue_only=False):
     for name in SITE_FILES:
         if (site / name).is_file():
             shutil.copyfile(site / name, stage / name)
-    # Entry-point versions must also refresh their shared presentation module.
-    presenter = stage / 'penalty-cards.js'
-    source_viewer = stage / 'source-viewer.js'
-    if presenter.is_file() and source_viewer.is_file():
-        presenter.write_text(presenter.read_text(encoding='utf-8').replace(
-            "'./source-viewer.js'", f"'./source-viewer.js?v={digest(source_viewer)[:12]}'"), encoding='utf-8')
-    if presenter.is_file():
-        for name in ('measure.js', 'leaderboard.js'):
+    # Version imports from leaves to entry points. Shared files get one URL in every page.
+    for dependency in ('source-viewer.js', 'result-catalog.js', 'harness-versions.js', 'scoring-display.js',
+                       'penalty-cards.js', 'comparison.js', 'api-cost.js', 'report-data.js'):
+        path = stage / dependency
+        if not path.is_file():
+            continue
+        key = f"'./{dependency}'"
+        versioned = f"'./{dependency}?v={digest(path)[:12]}'"
+        for name in SCRIPTS:
             script = stage / name
-            if script.is_file():
-                script.write_text(script.read_text(encoding='utf-8').replace(
-                    "'./penalty-cards.js'", f"'./penalty-cards.js?v={digest(presenter)[:12]}'"), encoding='utf-8')
-    result_catalog_script, leaderboard = stage / 'result-catalog.js', stage / 'leaderboard.js'
-    if result_catalog_script.is_file() and leaderboard.is_file():
-        leaderboard.write_text(leaderboard.read_text(encoding='utf-8').replace(
-            "'./result-catalog.js'", f"'./result-catalog.js?v={digest(result_catalog_script)[:12]}'"), encoding='utf-8')
-    versions = stage / 'harness-versions.js'
-    measure = stage / 'measure.js'
-    if versions.is_file() and measure.is_file():
-        measure.write_text(measure.read_text(encoding='utf-8').replace(
-            "'./harness-versions.js'", f"'./harness-versions.js?v={digest(versions)[:12]}'"), encoding='utf-8')
-    display = stage / 'scoring-display.js'
-    checks_script = stage / 'checks.js'
-    if display.is_file() and checks_script.is_file():
-        checks_script.write_text(checks_script.read_text(encoding='utf-8').replace(
-            "'./scoring-display.js'", f"'./scoring-display.js?v={digest(display)[:12]}'"), encoding='utf-8')
+            if script.is_file() and name.endswith('.js'):
+                source = script.read_text(encoding='utf-8')
+                if key in source:
+                    script.write_text(source.replace(key, versioned), encoding='utf-8')
     # Content-hashed asset URLs: browsers never run a stale script or stylesheet after a rebuild.
     for page in PAGES:
         if (stage / page).is_file():
             html = (stage / page).read_text(encoding='utf-8')
-            for asset in SCRIPTS:
+            for asset in SCRIPTS + IMAGES:
                 if (stage / asset).is_file():
                     html = html.replace(f'"{asset}"', f'"{asset}?v={digest(stage / asset)[:12]}"')
             (stage / page).write_text(html, encoding='utf-8')

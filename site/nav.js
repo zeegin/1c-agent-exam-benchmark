@@ -1,33 +1,35 @@
-// One menu for every page. Without the local server (GitHub Pages) only the leaderboard exists.
+// The public build sets its audience at export. Never probe local endpoints on GitHub Pages.
 const nav = document.querySelector('nav.tabs');
-const here = location.pathname.split('/').pop() || 'index.html';
-const section = {'inputs.html': 'checks.html'}[here] || here;
+const page = location.pathname.split('/').pop() || 'index.html';
+const section = page === 'inputs.html' ? 'checks.html' : page;
 const repository = 'https://github.com/zeegin/1c-agent-exam-benchmark';
+const published = document.documentElement.dataset.site === 'public';
 
-function link(href, label, current) {
+function link(href, text, cls = '') {
   const a = document.createElement('a');
-  a.href = href; a.textContent = label;
-  if (href === current) a.setAttribute('aria-current', 'page');
+  a.href = href;
+  a.textContent = text;
+  a.className = cls;
+  if (href === section || (published && href === 'leaderboard.html')) a.setAttribute('aria-current', 'page');
   return a;
-}
-
-function draw(local) {
-  const items = local
-    ? [['index.html', 'Замер'], ['results.html', 'Мои результаты'], ['leaderboard.html', 'Рейтинг'], ['checks.html', 'Методика']]
-    : [['leaderboard.html', 'Рейтинг']];
-  // On Pages the leaderboard is also served as index.html.
-  const current = !local && section === 'index.html' ? 'leaderboard.html' : section;
-  nav.replaceChildren(...items.map(([href, label]) => link(href, label, current)));
-  if (!local) nav.append(link(repository + '#readme', 'Как участвовать'));
 }
 
 if (nav) {
   nav.setAttribute('aria-label', 'Разделы сайта');
-  // The exam name sits above the menu on every page.
-  const badge = document.createElement('div');
-  badge.className = 'eyebrow site-badge';
-  badge.textContent = 'Экзамен 1С:Специалист по платформе';
-  nav.before(badge);
-  draw(true);
-  draw(await fetch('api/readiness', {cache: 'no-store'}).then(r => r.ok).catch(() => false));
+  const brand = link('./', '1С Бенчмарк', 'brand');
+  const mark = document.createElement('img');
+  mark.src = document.querySelector('link[rel="icon"]').href;
+  mark.alt = ''; mark.width = mark.height = 34;
+  brand.prepend(mark);
+  const items = document.createElement('div');
+  items.className = 'nav-items';
+  if (published) {
+    items.append(link('leaderboard.html', 'Результаты'), link('#method', 'Методика'),
+      link(repository, 'GitHub', 'external'));
+  } else {
+    items.append(link('index.html', 'Запуск'), link('results.html', 'Мои результаты'),
+      link('leaderboard.html', 'Сравнение'), link('checks.html', 'Методика'));
+  }
+  nav.append(brand, items, published ? link(repository + '#readme', 'Как участвовать', 'btn primary')
+    : link(repository, 'GitHub', 'external'));
 }

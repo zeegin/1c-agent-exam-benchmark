@@ -19,3 +19,11 @@ jobs:
       - run: python -m exam_bench.cli --help
       - run: python -m exam_bench.cli selftest
       - run: python -m unittest discover -s tests
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.mjs

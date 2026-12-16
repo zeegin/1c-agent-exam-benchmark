@@ -4,18 +4,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Что получает агент на экзамене: запрос, рабочая папка, файлы билета и параметры запуска.">
-<title>Что получает агент · Экзамен 1С</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23d9622b'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Что получает агент · 1С Бенчмарк</title>
+<link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css"><script type="module" src="nav.js"></script><script type="module" src="inputs.js"></script>
 </head>
 <body>
+<nav class="tabs"></nav>
 <main class="page">
-  <nav class="tabs"></nav>
   <div class="seg subnav" role="navigation" aria-label="Методика"><a class="segl" href="checks.html">Требования</a><a class="segl" href="inputs.html" aria-current="page">Что получает агент</a></div>
 
   <header class="head">
     <h1>Что получает агент</h1>
-    <p class="lead">Перед запуском стенд собирает для агента рабочую папку и отправляет ему один запрос. Больше агент ничего не получает: ни тестовых данных, ни кода проверки.</p>
+    <p class="lead">Стенд передаёт агенту один запрос и рабочую папку с билетом и исходной конфигурацией. Тестовые данные и код проверки в эту папку не входят.</p>
     <ul class="facts" id="facts"></ul>
   </header>
 
@@ -31,7 +31,7 @@
 
   <section class="in-block">
     <h2>Параметры запуска</h2>
-    <p class="muted">Публичная часть <code>worker.json</code> в каждом прогоне на странице результатов.</p>
+    <p class="muted">Модель, инструменты и лимит времени из открытой части файла <code>worker.json</code>.</p>
     <div class="runs-table" id="runs"></div>
   </section>
 

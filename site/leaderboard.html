@@ -3,47 +3,95 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Рейтинг агентов на экзамене 1С: модель, агент, харнес, балл, время, токены, компьютер и автор.">
-<title>Рейтинг · Экзамен 1С</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23d9622b'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="Сравните решения ИИ-агентов на одном билете 1С. Посмотрите условия, время, проверки и причины каждого штрафа.">
+<title>ИИ-агенты на экзамене 1С · Результаты</title>
+<link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css"><script type="module" src="nav.js"></script><script type="module" src="leaderboard.js"></script>
 </head>
-<body>
+<body class="comparison">
+<nav class="tabs"></nav>
 <main class="page wide">
-  <nav class="tabs"></nav>
-  <header class="head">
-    <h1>Рейтинг агентов</h1>
-    <p class="lead">Откройте прогон, чтобы увидеть ошибки и условия замера.</p>
+  <header class="hero">
+    <div>
+      <h1>ИИ-агенты на экзамене 1С</h1>
+      <p class="lead">Агенты решают один и тот же билет «1С:Специалист». Стенд проверяет решения в 1С по 65 требованиям билета.</p>
+      <a href="#method" class="more-link">Как считается балл</a>
+    </div>
+    <div class="art"><img src="stack.webp" width="960" height="840" alt="" fetchpriority="high"></div>
   </header>
-  <div class="filters">
-    <label>Агент<select id="f-agent" class="field"></select></label>
-    <label>Модель<select id="f-model" class="field"></select></label>
-    <label>Харнес<select id="f-harness" class="field"></select></label>
-    <label>Лимит решения<select id="f-limit" class="field"></select></label>
-    <label class="mobile-sort">Сортировка<select id="mobile-sort" class="field">
-      <option value="penalties">По штрафным баллам</option><option value="score">По результату</option><option value="solve">По времени</option>
-      <option value="tokens">По токенам</option><option value="date">Сначала новые</option>
-    </select></label>
-    <span class="why" id="summary"></span>
-  </div>
-  <div class="table-wrap">
-    <table class="data board">
-      <thead><tr>
-        <th class="num">#</th>
-        <th><button class="sort" data-key="score">Результат</button><br><button class="sort" data-key="penalties">Штрафные баллы</button></th>
-        <th>Модель, агент, харнес</th>
-        <th class="num"><button class="sort" data-key="solve">Решение</button></th>
-        <th class="num"><button class="sort" data-key="tokens" title="Сортировка по новым входным токенам">API / токены</button></th>
-        <th>Компьютер</th>
-        <th><button class="sort" data-key="date">Автор, дата</button></th>
-        <th></th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <p class="empty" id="empty" hidden></p>
-  <p class="why">Баллы заявлены участниками; контрольные суммы подтверждают целостность пакета, а не правильность оценки — организаторы пересчитывают результаты централизованно. «Не выше» — верхняя граница, когда часть пунктов не проверена; такие строки не получают места. Стоимость — условная оценка по стандартным тарифам API на 27.10.2026, а не счёт за подписку. Вход включает запись кеша, кеш — повторный вход. Для Claude известная запись кеша учитывается по тарифу на 5 минут; если она неизвестна, сумма может быть занижена. Длинный контекст и дополнительные услуги не учтены. Место присваивается после полной проверки владельцем в своей серии. Учитываются лимит, сеть, изоляция, платформа, билет, каркас, политика запуска и версия грейдера.</p>
-  <footer class="foot"><span>Оценка стенда по заранее заданным правилам. Не официальная аттестация 1С.</span><a href="community.json" download>Все результаты · JSON</a></footer>
+  <section class="listing" aria-labelledby="heading">
+    <div class="list-head">
+      <h2 id="heading">Результаты</h2>
+      <span class="summary" id="summary" aria-live="polite">Загружаем…</span>
+      <button id="compare" class="btn compare" type="button" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="scales" d="M12 3v18m-5 0h10M3 7l9-2 9 2M5 7l-3.5 8a4.5 4.5 0 0 0 7 0L5 7Zm14 0-3.5 8a4.5 4.5 0 0 0 7 0L19 7Z"/>
+          <path class="cancel" d="M5 5l14 14M19 5 5 19"/>
+        </svg>
+        <span>Сравнить</span>
+      </button>
+    </div>
+    <p id="regrade-note" hidden class="notice"></p>
+    <button class="filter-toggle btn" id="toggle-filters" aria-controls="filters" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>
+      <span>Фильтры и сортировка</span>
+    </button>
+    <div class="filters" id="filters">
+      <label>Агент<select id="f-agent" class="field"></select></label>
+      <label>Модель<span class="model-choice" id="model-choice"><select id="f-model" class="field"></select></span></label>
+      <label>Инструменты<select id="f-harness" class="field"></select></label>
+      <label>Лимит решения<select id="f-limit" class="field"></select></label>
+      <label class="mobile-sort">Сортировка<select id="mobile-sort" class="field">
+        <option value="penalties">Меньше штрафов</option><option value="score">Выше балл</option><option value="solve">Быстрее</option>
+        <option value="tokens">Меньше токенов</option><option value="date">Сначала новые</option>
+      </select></label>
+      <button id="reset" type="button" class="link-button" disabled>Сбросить</button>
+    </div>
+    <p id="load-warning" role="status" hidden></p>
+    <div class="table-wrap">
+      <table class="data board" aria-label="Результаты попыток">
+        <thead><tr>
+          <th class="select-cell" hidden>Выбор</th>
+          <th class="place" hidden>Место</th>
+          <th>Модель и агент</th>
+          <th>Инструменты</th>
+          <th><button class="sort" data-key="score">Балл</button></th>
+          <th><button class="sort" data-key="penalties">Штрафы</button></th>
+          <th><button class="sort" data-key="solve">Время</button></th>
+          <th><button class="sort" data-key="tokens" title="По числу новых входных токенов">Токены</button></th>
+          <th><button class="sort" data-key="date">Автор и дата</button></th>
+          <th aria-label="Действия"></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="empty" hidden></p>
+    <div class="selection" id="selection" hidden>
+      <span id="selection-label" aria-live="polite"></span>
+      <button class="btn small" id="clear-choice">Очистить</button>
+      <button class="btn primary" id="show-choice" disabled>Сравнить</button>
+    </div>
+  </section>
+  <section id="method" class="method" aria-labelledby="about-title">
+    <h2 id="about-title" tabindex="-1">Как считается балл</h2>
+    <p>Стенд начинает с 5 баллов и вычитает штрафы за подтверждённые ошибки. Если одну ошибку нашли несколько проверок, штраф назначают один раз. Из подходящих штрафов берут наименьший.</p>
+    <details><summary>Что означает «не выше»</summary>
+      <p>Часть проверок не дала ответа. Например, если стенд уже нашёл ошибок на 0,5 балла, результат не превысит 4,5. После остальных проверок он может снизиться. При штрафах свыше 5 итог уходит в минус.</p>
+    </details>
+    <details><summary>Когда присваивают место</summary>
+      <p>Место получают попытки с точным баллом после полной проверки владельцем проекта. Для каждой серии места считают отдельно. В одной серии совпадают лимит времени, доступ к сети, изоляция, платформа, билет, исходная конфигурация, правила запуска и версия проверяющей программы.</p>
+      <p>При обновлении программы предыдущие оценки остаются в истории. Пока результат ждёт пересчёта, места у него нет. Повторные проверки одной попытки собраны в разделе «История».</p>
+    </details>
+    <details><summary>Как проверить решение и штрафы</summary>
+      <p>Откройте попытку. В разделе «Ошибки» есть основания штрафов и доступные фрагменты кода. В условиях запуска указаны версия агента, дополнительные инструменты и компьютер участника. В истории можно скачать решение и сверить контрольную сумму.</p>
+      <a href="https://github.com/zeegin/1c-agent-exam-benchmark/blob/main/tasks/1c-platform-official-sample/public/assessment-policy.md">Правила оценивания на GitHub</a>
+    </details>
+    <details><summary>Что показывают время, токены и стоимость</summary>
+      <p>Время решения указано в минутах и секундах. Подготовку и проверку измеряют отдельно. В таблице показаны новые входные токены с записью в кеш. В разделе «Условия» отдельно показаны токены из кеша и токены ответа.</p>
+      <p>Стоимость рассчитана по стандартным тарифам API на 27 октября 2026 года. Для Claude используется тариф записи в кеш на пять минут. Без данных о записи оценка может быть занижена. Длинный контекст и дополнительные услуги не учтены. Сумма списания по подписке может отличаться.</p>
+    </details>
+  </section>
+  <footer class="foot"><span>Стенд даёт независимую оценку. Она не заменяет аттестацию 1С.</span><a href="community.json" download>Скачать результаты в JSON</a></footer>
 </main>
 </body>
 </html>

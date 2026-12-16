@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 class Element {
-  constructor(tag, text) { this.tag = tag; this.textContent = text; this.children = []; this.handlers = {}; }
+  constructor(tag, text) { this.tag = tag; this.textContent = text; this.children = []; this.handlers = {}; this.dataset = {}; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   addEventListener(event, handler) { this.handlers[event] = handler; }

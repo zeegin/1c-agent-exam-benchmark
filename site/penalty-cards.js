@@ -23,9 +23,10 @@ export function describeCharge(charge, metadata = {}) {
   const requirementId = /^не выполнено требование: ([A-Z]+\d+)\b/.exec(reason)?.[1];
   const requirement = lookup(metadata.requirements, requirementId);
   let title = requirement ? `Не выполнено: ${requirement.title}` : rule?.title || 'Нарушение, отмеченное стендом';
-  let summary = requirementId
+  const fallbackSummary = requirementId
     ? 'Проверочный сценарий стенда не подтвердил выполнение требования. Подробности результата сохранены в исходной диагностике.'
     : 'Стенд зафиксировал нарушение этого правила. Подробности проверки сохранены в исходной диагностике.';
+  let summary = fallbackSummary;
   const expected = {
     BU13: 'Себестоимость списания должна учитывать товар на всех складах компании, а количество — уменьшаться на складе продажи. Требование не прошло проверку.',
     BU14: 'Стенд проверяет проводку списания себестоимости: дебет «Прибыли и убытки», кредит «Товары». Полученный результат не соответствует требованию.',
@@ -73,7 +74,7 @@ export function describeCharge(charge, metadata = {}) {
     summary = 'Анализ исходников отметил обращения через точку без ВЫРАЗИТЬ. Поля, которые детектор отнёс к составным типам, перечислены в исходной диагностике.';
   }
   const locations = [...new Set(reason.match(/\b(?:CommonModules|Documents|Catalogs|Reports|DataProcessors|CalculationRegisters|AccumulationRegisters|AccountingRegisters)\/[^\s;:]+\.bsl:\d+/g) || [])];
-  return {title, summary, rule, requirement, comparisons, locations,
+  return {title, summary, generic: summary === fallbackSummary, rule, requirement, comparisons, locations,
     original: `${id} · −${amount(charge.points)} · ${reason}`};
 }
 

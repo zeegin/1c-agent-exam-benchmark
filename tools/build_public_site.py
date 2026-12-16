@@ -1,6 +1,6 @@
-"""Build Pages from committed results only, even when invoked in a populated local checkout.
+"""Build Pages from community packages only, even when invoked in a populated local checkout.
 
-The public site is the leaderboard alone: no methodology, task materials or local stand pages.
+Pages includes comparison and scoring help. Task materials and local controls stay on the stand.
 """
 import shutil
 import sys
@@ -8,9 +8,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = ('leaderboard.html', 'leaderboard.js', 'nav.js', 'style.css', 'community.json',
+PUBLIC = ('report.html', 'report.css', 'report.js', 'report-data.js', 'leaderboard.html', 'leaderboard.js', 'comparison.js', 'nav.js', 'style.css', 'community.json',
           'penalty-cards.js', 'penalty-info.json', 'source-viewer.js', 'api-cost.js',
-          'result-catalog.json', 'result-catalog.js')
+          'result-catalog.json', 'result-catalog.js', 'mark.svg', 'stack.webp',
+          'openai-black.svg', 'openai-white.svg', 'claude.png', 'grok.png')
 sys.path.insert(0, str(ROOT))
 
 
@@ -28,7 +29,13 @@ def build_public(root=ROOT):
         target.mkdir(parents=True)
         for name in PUBLIC:
             shutil.copyfile(dist / name, target / name)
-        shutil.copyfile(dist / 'leaderboard.html', target / 'index.html')
+        for name in ('leaderboard.html', 'report.html'):
+            page = (dist / name).read_text(encoding='utf-8').replace(
+                '<html ', '<html data-site="public" ', 1)
+            if 'data-site="public"' not in page:
+                raise ValueError(f'Missing public site marker in {name}')
+            (target / name).write_text(page, encoding='utf-8')
+        shutil.copyfile(target / 'leaderboard.html', target / 'index.html')
         if (dist / 'community-downloads').is_dir():
             shutil.copytree(dist / 'community-downloads', target / 'community-downloads')
         (target / '.nojekyll').touch()
