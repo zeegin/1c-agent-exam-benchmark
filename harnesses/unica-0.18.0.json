@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "id": "unica-0.18.0",
+  "label": "Unica 0.18.0",
+  "version": "0.18.0",
+  "homepage": "https://github.com/IngvarConsulting/unica",
+  "description": "Поиск и редактирование объектов 1С, проверка метаданных и кода BSL через MCP.",
+  "probe": "unica",
+  "targets": {
+    "windows-x64": {
+      "downloads": {
+        "unica-0.18.0-win-x64-package.zip": {
+          "url": "https://codeload.github.com/IngvarConsulting/unica-marketplace/zip/refs/tags/v0.18.0",
+          "sha256": "602a90fffec6f9697d84a3f2c2a0985dfbe0486eb6740d8738c1e555b9535ae1",
+          "bytes": 10212729
+        },
+        "unica-0.18.0-win-x64-runtime.tar.gz": {
+          "url": "https://github.com/IngvarConsulting/unica/releases/download/v0.18.0/unica-runtime-win-x64.tar.gz",
+          "sha256": "699fc87c51b93f0fd3b93b2d7598954152523620f079ea9a09efba87736e4508",
+          "bytes": 20946949
+        },
+        "unica-0.18.0-win-x64-runtime.json": {
+          "url": "https://github.com/IngvarConsulting/unica/releases/download/v0.18.0/unica-runtime-win-x64.json",
+          "sha256": "8e9e8ff76353ef43c2df2771a9091f5357a88282fb8b814d488c8801ffbf47f9",
+          "bytes": 777
+        }
+      },
+      "install": [
+        {
+          "unzip-source": "unica-0.18.0-win-x64-package.zip"
+        },
+        {
+          "copy-tree": "*/plugins/unica",
+          "to": "plugin"
+        },
+        {
+          "verified-entrypoint": "unica-0.18.0-win-x64-runtime.tar.gz",
+          "manifest": "unica-0.18.0-win-x64-runtime.json",
+          "to": "unica.exe"
+        }
+      ],
+      "configuration": {
+        "version": "0.18.0",
+        "label": "Unica 0.18.0",
+        "server": "unica",
+        "command": "{package}/unica.exe",
+        "args": [],
+        "env": {
+          "CLAUDE_PLUGIN_ROOT": "{package}/plugin",
+          "CLAUDE_PROJECT_DIR": "{workspace}",
+          "UNICA_HOST_CONTEXT_REQUIRED": "1",
+          "UNICA_PROVIDER_STATE_DIR": "{tmp}/unica-state",
+          "UNICA_RUNTIME_CACHE_DIR": "{tmp}/unica-runtimes",
+          "UNICA_DAEMON_IDLE_GRACE_MS": "1000"
+        },
+        "skills": "plugin/skills",
+        "skill_siblings": [
+          "references",
+          "third-party"
+        ],
+        "registration": "Verified official release runtime and unchanged marketplace skills; isolated state; no native plugin hooks"
+      }
+    },
+    "macos-arm64": {
+      "downloads": {
+        "unica-0.18.0-darwin-arm64-package.zip": {
+          "url": "https://codeload.github.com/IngvarConsulting/unica-marketplace/zip/refs/tags/v0.18.0",
+          "sha256": "602a90fffec6f9697d84a3f2c2a0985dfbe0486eb6740d8738c1e555b9535ae1",
+          "bytes": 10212729
+        },
+        "unica-0.18.0-darwin-arm64-runtime.tar.gz": {
+          "url": "https://github.com/IngvarConsulting/unica/releases/download/v0.18.0/unica-runtime-darwin-arm64.tar.gz",
+          "sha256": "0b5fc4061aac29e41a43defbeb35497da6926049879659ec43bf524c3bcf1a90",
+          "bytes": 21353001
+        },
+        "unica-0.18.0-darwin-arm64-runtime.json": {
+          "url": "https://github.com/IngvarConsulting/unica/releases/download/v0.18.0/unica-runtime-darwin-arm64.json",
+          "sha256": "ead9fcb1a6f9285df13e92188b514d084519968851d4e4eaab58dd36ea141c61",
+          "bytes": 760
+        }
+      },
+      "install": [
+        {
+          "unzip-source": "unica-0.18.0-darwin-arm64-package.zip"
+        },
+        {
+          "copy-tree": "*/plugins/unica",
+          "to": "plugin"
+        },
+        {
+          "verified-entrypoint": "unica-0.18.0-darwin-arm64-runtime.tar.gz",
+          "manifest": "unica-0.18.0-darwin-arm64-runtime.json",
+          "to": "unica"
+        }
+      ],
+      "configuration": {
+        "version": "0.18.0",
+        "label": "Unica 0.18.0",
+        "server": "unica",
+        "command": "{package}/unica",
+        "args": [],
+        "env": {
+          "CLAUDE_PLUGIN_ROOT": "{package}/plugin",
+          "CLAUDE_PROJECT_DIR": "{workspace}",
+          "UNICA_HOST_CONTEXT_REQUIRED": "1",
+          "UNICA_PROVIDER_STATE_DIR": "{tmp}/unica-state",
+          "UNICA_RUNTIME_CACHE_DIR": "{tmp}/unica-runtimes",
+          "UNICA_DAEMON_IDLE_GRACE_MS": "1000"
+        },
+        "skills": "plugin/skills",
+        "skill_siblings": [
+          "references",
+          "third-party"
+        ],
+        "registration": "Verified official release runtime and unchanged marketplace skills; isolated state; no native plugin hooks"
+      }
+    },
+    "linux-x64": {
+      "downloads": {
+        "unica-0.18.0-linux-x64-package.zip": {
+          "url": "https://codeload.github.com/IngvarConsulting/unica-marketplace/zip/refs/tags/v0.18.0",
+          "sha256": "602a90fffec6f9697d84a3f2c2a0985dfbe0486eb6740d8738c1e555b9535ae1",
+          "bytes": 10212729
+        },
+        "unica-0.18.0-linux-x64-runtime.tar.gz": {
+          "url": "https://github.com/IngvarConsulting/unica/releases/download/v0.18.0/unica-runtime-linux-x64.tar.gz",
+          "sha256": "cdf3340c25fbb87e88d02905469f5d7cb9802c657f5193a1cfb73d4f2a3daf18",
+          "bytes": 23261452
+        },
+        "unica-0.18.0-linux-x64-runtime.json": {
+          "url": "https://github.com/IngvarConsulting/unica/releases/download/v0.18.0/unica-runtime-linux-x64.json",
+          "sha256": "40e59700dd200b3d2826677fe6d1276f12531a9eadb75c24654f121789969dc6",
+          "bytes": 752
+        }
+      },
+      "install": [
+        {
+          "unzip-source": "unica-0.18.0-linux-x64-package.zip"
+        },
+        {
+          "copy-tree": "*/plugins/unica",
+          "to": "plugin"
+        },
+        {
+          "verified-entrypoint": "unica-0.18.0-linux-x64-runtime.tar.gz",
+          "manifest": "unica-0.18.0-linux-x64-runtime.json",
+          "to": "unica"
+        }
+      ],
+      "configuration": {
+        "version": "0.18.0",
+        "label": "Unica 0.18.0",
+        "server": "unica",
+        "command": "{package}/unica",
+        "args": [],
+        "env": {
+          "CLAUDE_PLUGIN_ROOT": "{package}/plugin",
+          "CLAUDE_PROJECT_DIR": "{workspace}",
+          "UNICA_HOST_CONTEXT_REQUIRED": "1",
+          "UNICA_PROVIDER_STATE_DIR": "{tmp}/unica-state",
+          "UNICA_RUNTIME_CACHE_DIR": "{tmp}/unica-runtimes",
+          "UNICA_DAEMON_IDLE_GRACE_MS": "1000"
+        },
+        "skills": "plugin/skills",
+        "skill_siblings": [
+          "references",
+          "third-party"
+        ],
+        "registration": "Verified official release runtime and unchanged marketplace skills; isolated state; no native plugin hooks"
+      }
+    }
+  }
+}

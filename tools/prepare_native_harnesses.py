@@ -293,7 +293,7 @@ def prepare(name, node=None):
     install(name, node)
     if descriptor(name).get('probe') == 'toolkit':
         from tools.check_native_toolkit import check as toolkit
-        return toolkit(600)
+        return toolkit(600, name=name)
     from tools.check_native_harnesses import check
     return check(name)
 
@@ -319,7 +319,7 @@ if __name__ == '__main__':
             if descriptor(name).get('probe') == 'toolkit':
                 if args.toolkit:
                     from tools.check_native_toolkit import check as toolkit
-                    toolkit(600)
+                    toolkit(600, name=name)
             else:
                 from tools.check_native_harnesses import check
                 check(name)

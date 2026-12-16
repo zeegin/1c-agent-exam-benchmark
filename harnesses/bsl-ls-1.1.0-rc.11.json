@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "bsl-ls-1.1.0-rc.11",
+  "label": "BSL Language Server 1.1 RC11",
+  "version": "1.1.0-rc.11",
+  "homepage": "https://github.com/1c-syntax/bsl-language-server",
+  "description": "BSL Language Server в режиме MCP: диагностика модулей.",
+  "probe": "bsl-ls",
+  "targets": {
+    "windows-x64": {
+      "downloads": {
+        "bsl-ls-1.1.0-rc.11-bsl-language-server_win.zip": {
+          "url": "https://github.com/1c-syntax/bsl-language-server/releases/download/v1.1.0-rc.11/bsl-language-server_win.zip",
+          "sha256": "61efde642d2119ed9e6ded9a07d7d018f1d23d74143722714255d6372b188747",
+          "bytes": 171218307
+        }
+      },
+      "install": [
+        {
+          "unzip": "bsl-ls-1.1.0-rc.11-bsl-language-server_win.zip",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.1.0-rc.11",
+        "label": "BSL Language Server 1.1 RC11",
+        "server": "bsl-language-server",
+        "command": "{package}/bsl-language-server/bsl-language-server.exe",
+        "args": [
+          "mcp"
+        ],
+        "env": {},
+        "registration": "Official package, including pinned Java runtime; built-in stdio MCP"
+      }
+    },
+    "macos-arm64": {
+      "downloads": {
+        "bsl-ls-1.1.0-rc.11-bsl-language-server_mac.zip": {
+          "url": "https://github.com/1c-syntax/bsl-language-server/releases/download/v1.1.0-rc.11/bsl-language-server_mac.zip",
+          "sha256": "c8608770df46d68dd810d173d6843e83feb4628ef83e3e24a0d1f3e433b172c9",
+          "bytes": 169910278
+        }
+      },
+      "install": [
+        {
+          "unzip": "bsl-ls-1.1.0-rc.11-bsl-language-server_mac.zip",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.1.0-rc.11",
+        "label": "BSL Language Server 1.1 RC11",
+        "server": "bsl-language-server",
+        "command": "{package}/bsl-language-server.app/Contents/MacOS/bsl-language-server",
+        "args": [
+          "mcp"
+        ],
+        "env": {},
+        "registration": "Official package, including pinned Java runtime; built-in stdio MCP"
+      }
+    },
+    "linux-x64": {
+      "downloads": {
+        "bsl-ls-1.1.0-rc.11-bsl-language-server_nix.zip": {
+          "url": "https://github.com/1c-syntax/bsl-language-server/releases/download/v1.1.0-rc.11/bsl-language-server_nix.zip",
+          "sha256": "c5ea5ebcd1851922c1687c138919a5c72a9a3ea0d65df3fc3840a68d080a23cb",
+          "bytes": 175343983
+        }
+      },
+      "install": [
+        {
+          "unzip": "bsl-ls-1.1.0-rc.11-bsl-language-server_nix.zip",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.1.0-rc.11",
+        "label": "BSL Language Server 1.1 RC11",
+        "server": "bsl-language-server",
+        "command": "{package}/bsl-language-server/bin/bsl-language-server",
+        "args": [
+          "mcp"
+        ],
+        "env": {},
+        "registration": "Official package, including pinned Java runtime; built-in stdio MCP"
+      }
+    }
+  }
+}

@@ -25,6 +25,9 @@ class CodexMcpStartup(unittest.TestCase):
     def test_unica_015_uses_the_sealed_portable_registration(self):
         self.check_preparation('unica-0.15.0-rc.1', {'unica': True})
 
+    def test_unica_018_uses_the_sealed_portable_registration(self):
+        self.check_preparation('unica-0.18.0', {'unica': True})
+
     def check_preparation(self, name, expected):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

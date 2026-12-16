@@ -25,6 +25,10 @@
   <section class="panel" id="ready-panel">
     <h2>1. Готовность стенда</h2>
     <p class="sub" id="ready-summary">Проверяем компьютер…</p>
+    <div id="calibration-progress" hidden>
+      <div class="calibration-row"><b id="calibration-stage"></b><span id="calibration-count"></span></div>
+      <progress id="calibration-bar" aria-labelledby="calibration-stage" aria-describedby="calibration-count"></progress>
+    </div>
     <ol class="steps" id="steps"></ol>
     <p id="ready-message" class="message error" role="alert" hidden></p>
   </section>

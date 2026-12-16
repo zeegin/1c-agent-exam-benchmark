@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "id": "bsl-analyzer-0.4.9",
+  "label": "BSL Analyzer 0.4.9",
+  "version": "0.4.9",
+  "homepage": "https://github.com/itrous/bsl-analyzer",
+  "description": "Статический анализ BSL и метаданных через MCP, без подключения к 1С.",
+  "probe": "bsl-analyzer",
+  "targets": {
+    "windows-x64": {
+      "downloads": {
+        "bsl-analyzer-0.4.9-bsl-analyzer-app-windows-amd64.exe": {
+          "url": "https://github.com/itrous/bsl-analyzer/releases/download/v0.4.9/bsl-analyzer-app-windows-amd64.exe",
+          "sha256": "f33241ca2337dba3723b3dc1d809b46d21607a2bf16c57fe319f5a503ca6f5dd",
+          "bytes": 88627200
+        },
+        "bsl-analyzer-0.4.9-checksums.txt": {
+          "url": "https://github.com/itrous/bsl-analyzer/releases/download/v0.4.9/checksums.txt",
+          "sha256": "1bbfc7252cb759e0d9bb0b64b6f913217d7d505b8a2fd069f12bd2557257e5e2",
+          "bytes": 768
+        }
+      },
+      "install": [
+        {
+          "copy": "bsl-analyzer-0.4.9-bsl-analyzer-app-windows-amd64.exe",
+          "to": "bsl-analyzer-app-windows-amd64.exe"
+        }
+      ],
+      "configuration": {
+        "version": "0.4.9",
+        "label": "BSL Analyzer 0.4.9",
+        "server": "bsl-analyzer",
+        "command": "{package}/bsl-analyzer-app-windows-amd64.exe",
+        "args": [
+          "mcp",
+          "serve",
+          "--profile",
+          "workspace",
+          "--mode",
+          "stdio",
+          "-s",
+          "{src}"
+        ],
+        "env": {
+          "BSL_MCP_BROKER": "0",
+          "BSL_CACHE_DIR": "{tmp}/bsl-analyzer-cache"
+        },
+        "registration": "Official native executable; workspace-only offline MCP"
+      }
+    },
+    "macos-arm64": {
+      "downloads": {
+        "bsl-analyzer-0.4.9-bsl-analyzer-app-darwin-arm64": {
+          "url": "https://github.com/itrous/bsl-analyzer/releases/download/v0.4.9/bsl-analyzer-app-darwin-arm64",
+          "sha256": "148486b070f4acabee9eb66463c00544d401c9f96cc3087b553d13e776698158",
+          "bytes": 71285696
+        }
+      },
+      "install": [
+        {
+          "copy": "bsl-analyzer-0.4.9-bsl-analyzer-app-darwin-arm64",
+          "to": "bsl-analyzer-app",
+          "executable": true
+        }
+      ],
+      "configuration": {
+        "version": "0.4.9",
+        "label": "BSL Analyzer 0.4.9",
+        "server": "bsl-analyzer",
+        "command": "{package}/bsl-analyzer-app",
+        "args": [
+          "mcp",
+          "serve",
+          "--profile",
+          "workspace",
+          "--mode",
+          "stdio",
+          "-s",
+          "{src}"
+        ],
+        "env": {
+          "BSL_MCP_BROKER": "0",
+          "BSL_CACHE_DIR": "{tmp}/bsl-analyzer-cache"
+        },
+        "registration": "Official native executable; workspace-only offline MCP"
+      }
+    },
+    "linux-x64": {
+      "downloads": {
+        "bsl-analyzer-0.4.9-bsl-analyzer-app-linux-amd64": {
+          "url": "https://github.com/itrous/bsl-analyzer/releases/download/v0.4.9/bsl-analyzer-app-linux-amd64",
+          "sha256": "9865efcab8761a8cbb186279f1fdfb7e0d1e647486ca91d4fafa79ca459009f8",
+          "bytes": 86158744
+        }
+      },
+      "install": [
+        {
+          "copy": "bsl-analyzer-0.4.9-bsl-analyzer-app-linux-amd64",
+          "to": "bsl-analyzer-app",
+          "executable": true
+        }
+      ],
+      "configuration": {
+        "version": "0.4.9",
+        "label": "BSL Analyzer 0.4.9",
+        "server": "bsl-analyzer",
+        "command": "{package}/bsl-analyzer-app",
+        "args": [
+          "mcp",
+          "serve",
+          "--profile",
+          "workspace",
+          "--mode",
+          "stdio",
+          "-s",
+          "{src}"
+        ],
+        "env": {
+          "BSL_MCP_BROKER": "0",
+          "BSL_CACHE_DIR": "{tmp}/bsl-analyzer-cache"
+        },
+        "registration": "Official native executable; workspace-only offline MCP"
+      }
+    }
+  }
+}

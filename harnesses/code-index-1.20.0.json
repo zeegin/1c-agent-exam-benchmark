@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "code-index-1.20.0",
+  "label": "Code Index 1.20.0",
+  "version": "1.20.0",
+  "homepage": "https://github.com/Regsorm/code-index-mcp",
+  "description": "Индекс исходников конфигурации и MCP-поиск по объектам.",
+  "probe": "code-index",
+  "targets": {
+    "windows-x64": {
+      "downloads": {
+        "code-index-1.20.0-bsl-indexer-windows-x64.zip": {
+          "url": "https://github.com/Regsorm/code-index-mcp/releases/download/v1.20.0/bsl-indexer-windows-x64.zip",
+          "sha256": "b85c6511b426a265449dcc11b06a361b6d49fe0d1a68f2142e90f3228a90023c",
+          "bytes": 12157446
+        }
+      },
+      "install": [
+        {
+          "unzip": "code-index-1.20.0-bsl-indexer-windows-x64.zip",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.20.0",
+        "label": "Code Index 1.20.0",
+        "server": "code-index",
+        "command": "{package}/bsl-indexer.exe",
+        "args": [
+          "serve",
+          "--path",
+          "{src}"
+        ],
+        "env": {
+          "CODE_INDEX_HOME": "{tmp}/code-index-home"
+        },
+        "registration": "Official indexer; per-worker daemon and source index"
+      }
+    },
+    "macos-arm64": {
+      "downloads": {
+        "code-index-1.20.0-bsl-indexer-macos-arm64.tar.gz": {
+          "url": "https://github.com/Regsorm/code-index-mcp/releases/download/v1.20.0/bsl-indexer-macos-arm64.tar.gz",
+          "sha256": "492b42874b6420e2432bc66628eb0bc0b84d1ebeab9fa9abeca6331d5d9e1f4a",
+          "bytes": 10608180
+        }
+      },
+      "install": [
+        {
+          "untar": "code-index-1.20.0-bsl-indexer-macos-arm64.tar.gz",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.20.0",
+        "label": "Code Index 1.20.0",
+        "server": "code-index",
+        "command": "{package}/bsl-indexer",
+        "args": [
+          "serve",
+          "--path",
+          "{src}"
+        ],
+        "env": {
+          "CODE_INDEX_HOME": "{tmp}/code-index-home"
+        },
+        "registration": "Official indexer; per-worker daemon and source index"
+      }
+    },
+    "linux-x64": {
+      "downloads": {
+        "code-index-1.20.0-bsl-indexer-linux-x64.tar.gz": {
+          "url": "https://github.com/Regsorm/code-index-mcp/releases/download/v1.20.0/bsl-indexer-linux-x64.tar.gz",
+          "sha256": "3c80eef55e2737d8c9f58eba6705b0b86e8c43c5a19f05592ed558d664169c27",
+          "bytes": 11370567
+        }
+      },
+      "install": [
+        {
+          "untar": "code-index-1.20.0-bsl-indexer-linux-x64.tar.gz",
+          "to": "."
+        }
+      ],
+      "configuration": {
+        "version": "1.20.0",
+        "label": "Code Index 1.20.0",
+        "server": "code-index",
+        "command": "{package}/bsl-indexer",
+        "args": [
+          "serve",
+          "--path",
+          "{src}"
+        ],
+        "env": {
+          "CODE_INDEX_HOME": "{tmp}/code-index-home"
+        },
+        "registration": "Official indexer; per-worker daemon and source index"
+      }
+    }
+  }
+}

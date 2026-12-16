@@ -104,7 +104,7 @@ class Readiness(unittest.TestCase):
                 readiness.act('select', {'path': '/bin/sh'}, root)
             self.assertFalse((root / '.local/community/settings.json').exists())
 
-    def test_harness_cannot_be_prepared_before_calibration_or_without_a_package(self):
+    def test_harness_cannot_be_prepared_without_starter_or_package(self):
         with tempfile.TemporaryDirectory() as td:
             root = stand(td)
             items = next(s for s in readiness.snapshot(root)['steps'] if s['id'] == 'harnesses')['items']
@@ -127,7 +127,23 @@ class Readiness(unittest.TestCase):
             item = next(h for h in readiness.harness_steps(Path(td), {}, True) if h['id'] == name)
             self.assertEqual((item['state'], item['action']), ('failed', None))
 
+    def test_toolkit_failure_shows_only_recognised_cause_from_latest_session(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td)
+            reason = '1C MCP Toolkit did not start: signal None'
+            (folder / 'probe-1').mkdir()
+            (folder / 'probe-1/mcp-toolkit.platform.log').write_text(
+                'Не найдена лицензия. PRIVATE', encoding='utf-8-sig')
+            self.assertEqual(readiness.toolkit_failure(folder, reason),
+                             'для отдельного сеанса 1С не найдена лицензия')
+            (folder / 'probe-2').mkdir()
+            self.assertNotIn('лицензия', readiness.toolkit_failure(folder, reason))
+            self.assertEqual(readiness.toolkit_failure(folder, 'other'), 'other')
+
     def test_models_are_offered_per_agent_from_the_shipped_list(self):
+        for model in ('gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol'):
+            self.assertTrue(readiness.model_allowed('codex', model))
+        self.assertTrue(readiness.model_allowed('claude', 'claude-fable-5-2'))
         self.assertTrue(readiness.model_allowed('codex', readiness.agents()['codex']['default_model']))
         self.assertIn({'id': 'gpt-6.1-terra', 'label': 'GPT-6.1 Terra'}, readiness.agents()['codex']['models'])
         self.assertTrue(readiness.model_allowed('codex', 'gpt-6.1-terra'))

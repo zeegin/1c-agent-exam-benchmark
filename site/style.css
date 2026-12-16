@@ -78,6 +78,13 @@ code { font: .9em var(--mono); overflow-wrap: anywhere; }
 select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2376767b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px; }
+#calibration-progress { padding: 2px 0 18px; }
+.calibration-row { display: flex; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; font-size: 15px; }
+#calibration-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+#calibration-bar { width: 100%; height: 8px; border: 0; border-radius: 6px; overflow: hidden; background: var(--bar); accent-color: var(--accent); }
+#calibration-bar::-webkit-progress-bar { background: var(--bar); }
+#calibration-bar::-webkit-progress-value { background: var(--accent); border-radius: 6px; }
+#calibration-bar::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
 .steps { list-style: none; padding: 0; margin: 0; }
 .step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
 .step:first-child { border-top: 0; }

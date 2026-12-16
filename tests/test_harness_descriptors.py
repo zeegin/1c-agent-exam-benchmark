@@ -222,3 +222,53 @@ class PosixInstallSteps(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LauncherVersions(unittest.TestCase):
+    def test_current_versions_and_download_cache_are_consistent(self):
+        docs = prepare.catalogue()
+        cache = {}
+        for name in ('unica-0.18.0', 'bsl-analyzer-0.4.9', 'bsl-ls-1.1.0-rc.11', 'code-index-1.20.0',
+                     'rlm-tools-bsl-1.53.0', 'mcp-toolkit-1.10.0', 'shirokov-skills-2026.12.16'):
+            doc = docs[name]
+            self.assertTrue(name.endswith('-' + doc['version']))
+            for spec in doc['targets'].values():
+                self.assertEqual(spec['configuration']['version'], doc['version'])
+                for filename, record in spec['downloads'].items():
+                    self.assertGreater(record['bytes'], 0)
+                    self.assertRegex(record['sha256'], '^[a-f0-9]{64}$')
+                    self.assertEqual(cache.setdefault(filename, record['sha256']), record['sha256'])
+        for doc in docs.values():
+            for spec in doc['targets'].values():
+                for filename, record in spec['downloads'].items():
+                    if filename in cache:
+                        self.assertEqual(cache[filename], record['sha256'])
+
+    def test_toolkit_probe_uses_requested_version(self):
+        from tools import check_native_toolkit as probe
+        from exam_bench import mcp_toolkit
+        name = 'mcp-toolkit-1.10.0'
+        original = mcp_toolkit.NAME
+        with patch.object(prepare, 'install'), patch.object(probe, '_check',
+                side_effect=lambda selected, timeout: (selected, mcp_toolkit.NAME)):
+            self.assertEqual(prepare.prepare(name), (name, name))
+        self.assertEqual(mcp_toolkit.NAME, original)
+
+    def test_toolkit_registration_copies_selected_epf_for_both_clients(self):
+        from tools.launcher_toolkit import selected_toolkit
+        from exam_bench import claude, codex, mcp_toolkit
+        name = 'mcp-toolkit-1.10.0'
+        for client, worker in [('codex', codex), ('claude', claude)]:
+            with self.subTest(client=client), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                (root / 'package').mkdir()
+                (root / 'package' / mcp_toolkit.EPF).write_bytes(b'version-1.10')
+                before = worker.TOOLKIT, worker.configure
+                with patch('exam_bench.harness.verify_package', return_value=root) as verify, selected_toolkit(name, client):
+                    self.assertEqual(worker.TOOLKIT, name)
+                    harness, config = worker.configure(name, root / 'ws', root / 'home', root / 'run')
+                    verify.assert_called_once_with(name)
+                    self.assertEqual((harness['name'], harness['version']), (name, '1.10.0'))
+                    self.assertEqual(Path(harness['processing']).read_bytes(), b'version-1.10')
+                    self.assertIn(mcp_toolkit.URL, config if client == 'codex' else config.read_text(encoding='utf-8'))
+                self.assertEqual((worker.TOOLKIT, worker.configure), before)

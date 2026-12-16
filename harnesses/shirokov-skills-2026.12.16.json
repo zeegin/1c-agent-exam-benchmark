@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "id": "shirokov-skills-2026.12.16",
+  "label": "Skills Широкова · 16.12.2026",
+  "version": "2026.12.16",
+  "homepage": "https://github.com/Nikolay-Shirokov/cc-1c-skills",
+  "description": "Skills Николая Широкова для Codex (авторский Python-порт).",
+  "probe": "skill-script",
+  "targets": {
+    "windows-x64": {
+      "downloads": {
+        "shirokov-skills-2026.12.16-source.zip": {
+          "url": "https://codeload.github.com/Nikolay-Shirokov/cc-1c-skills/zip/7f4e5140b5bfa7277d45b161951534e0aee16512",
+          "sha256": "e43ba3ce7f1a84fe205585007b6d49a06a6b58a53af14f6fd8c5612c5891b272",
+          "bytes": 4403766
+        }
+      },
+      "install": [
+        {
+          "unzip-source": "shirokov-skills-2026.12.16-source.zip"
+        },
+        {
+          "pip": "profiles/shirokov-skills-windows-requirements.txt",
+          "to": "python-site-packages"
+        },
+        {
+          "copy-tree": "*/.codex",
+          "to": ".codex"
+        },
+        {
+          "node": "node/node.exe"
+        },
+        {
+          "npm-lock": ".codex/skills/web-test/scripts"
+        }
+      ],
+      "configuration": {
+        "version": "2026.12.16",
+        "label": "Skills Широкова · 16.12.2026",
+        "skills": ".codex/skills",
+        "command": "{python}",
+        "registration": "Unchanged author Python port for Codex; isolated skill tree and pinned Python dependencies",
+        "worker_env": {
+          "PYTHONPATH": "{package}/python-site-packages",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "PATH": "{package}/node;{python_bin}",
+          "PLAYWRIGHT_BROWSERS_PATH": "{tmp}/playwright"
+        }
+      }
+    },
+    "macos-arm64": {
+      "downloads": {
+        "shirokov-skills-2026.12.16-source.zip": {
+          "url": "https://codeload.github.com/Nikolay-Shirokov/cc-1c-skills/zip/7f4e5140b5bfa7277d45b161951534e0aee16512",
+          "sha256": "e43ba3ce7f1a84fe205585007b6d49a06a6b58a53af14f6fd8c5612c5891b272",
+          "bytes": 4403766
+        }
+      },
+      "install": [
+        {
+          "unzip-source": "shirokov-skills-2026.12.16-source.zip"
+        },
+        {
+          "pip": "profiles/shirokov-skills-windows-requirements.txt",
+          "to": "python-site-packages"
+        },
+        {
+          "copy-tree": "*/.codex",
+          "to": ".codex"
+        },
+        {
+          "node": "node/node"
+        },
+        {
+          "npm-lock": ".codex/skills/web-test/scripts"
+        }
+      ],
+      "configuration": {
+        "version": "2026.12.16",
+        "label": "Skills Широкова · 16.12.2026",
+        "skills": ".codex/skills",
+        "command": "{python}",
+        "registration": "Unchanged author Python port for Codex; isolated skill tree and pinned Python dependencies",
+        "worker_env": {
+          "PYTHONPATH": "{package}/python-site-packages",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "PATH": "{package}/node:{python_bin}",
+          "PLAYWRIGHT_BROWSERS_PATH": "{tmp}/playwright"
+        }
+      }
+    },
+    "linux-x64": {
+      "downloads": {
+        "shirokov-skills-2026.12.16-source.zip": {
+          "url": "https://codeload.github.com/Nikolay-Shirokov/cc-1c-skills/zip/7f4e5140b5bfa7277d45b161951534e0aee16512",
+          "sha256": "e43ba3ce7f1a84fe205585007b6d49a06a6b58a53af14f6fd8c5612c5891b272",
+          "bytes": 4403766
+        }
+      },
+      "install": [
+        {
+          "unzip-source": "shirokov-skills-2026.12.16-source.zip"
+        },
+        {
+          "pip": "profiles/shirokov-skills-windows-requirements.txt",
+          "to": "python-site-packages"
+        },
+        {
+          "copy-tree": "*/.codex",
+          "to": ".codex"
+        },
+        {
+          "node": "node/node"
+        },
+        {
+          "npm-lock": ".codex/skills/web-test/scripts"
+        }
+      ],
+      "configuration": {
+        "version": "2026.12.16",
+        "label": "Skills Широкова · 16.12.2026",
+        "skills": ".codex/skills",
+        "command": "{python}",
+        "registration": "Unchanged author Python port for Codex; isolated skill tree and pinned Python dependencies",
+        "worker_env": {
+          "PYTHONPATH": "{package}/python-site-packages",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "PATH": "{package}/node:{python_bin}",
+          "PLAYWRIGHT_BROWSERS_PATH": "{tmp}/playwright"
+        }
+      }
+    }
+  },
+  "source_commit": "7f4e5140b5bfa7277d45b161951534e0aee16512",
+  "source_branch": "port-codex-py"
+}
