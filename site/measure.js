@@ -255,20 +255,22 @@ function renderJob(demo, results, githubReady) {
     const i = ORDER.indexOf(li.dataset.phase);
     li.className = job.phase === 'finished' || (at >= 0 && i < at) ? 'done' : i === at && running ? 'current' : '';
   }
-  const kv = [['Агент', [job.agent === 'claude' ? 'Claude Code' : 'Codex', job.model].filter(Boolean).join(' · ')], ['Окружение', harnessLabel(job.harness)], ['Состояние', PHASES[job.phase] || job.phase],
-    ['Прошло', duration(job.elapsed_seconds || 0) + (job.timeout_seconds ? ` · лимит решения ${duration(job.timeout_seconds)}` : '')]];
+  const item = results.find(r => r.job_id === job.job_id);
+  const e = item?.evaluation;
+  const kv = [['Агент', [job.agent === 'claude' ? 'Claude Code' : 'Codex', job.model].filter(Boolean).join(' · ')], ['Окружение', harnessLabel(job.harness)], ['Состояние', PHASES[job.phase] || job.phase]];
+  const seconds = job.solve_seconds ?? e?.solve_seconds;
+  if (Number.isFinite(seconds)) kv.push(['Время решения', duration(seconds)]);
+  if (job.mode !== 'regrade' && job.timeout_seconds) kv.push(['Лимит решения', duration(job.timeout_seconds)]);
   if (job.phase === 'grading') kv.push(['Получено наблюдений', String(job.cases_completed ?? 0)]);
   $('job-kv').replaceChildren(...kv.map(([k, v]) => { const s = node('span', k + ': '); s.append(node('b', v)); return s; }));
   $('job-activity').textContent = job.phase === 'solving' ? `Агент работает: журнал ${Math.round((job.activity_bytes || 0) / 1024)} КБ.` : '';
   $('job-error').hidden = !job.error;
   $('job-error').textContent = job.error || '';
-  const item = results.find(r => r.job_id === job.job_id);
-  const e = item?.evaluation;
   $('outcome').hidden = !(job.phase === 'finished' && e);
   if (!e || job.phase !== 'finished') return;
   $('open-report').href = 'report.html?local=' + encodeURIComponent(item.job_id);
   $('outcome-score').textContent = 'Балл ' + scoreText(e);
-  const kv2 = [['Проверки', checksText(e)], ['Оценка', gradeText(e) || '—'], ['Без оценки', String(e.not_assessed)], ['Время решения', duration(e.solve_seconds)]];
+  const kv2 = [['Проверки', checksText(e)], ['Оценка', gradeText(e) || '—'], ['Без оценки', String(e.not_assessed)]];
   $('outcome-kv').replaceChildren(...kv2.map(([k, v]) => { const s = node('span', k + ': '); s.append(node('b', v)); return s; }));
   $('outcome-charges').hidden = !e.charges.length;
   renderCharges($('charges'), e.charges, penaltyMetadata, {methodology: true,

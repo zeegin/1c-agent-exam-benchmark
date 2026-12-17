@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {setImmediate} from 'node:timers/promises';
 
-test('model change refreshes the agent step, warning and launch button before any run', async t => {
+async function launcher(t) {
   const elements = new Map();
   function element() {
     return {
-      dataset: {}, setAttribute() {}, append() {}, replaceChildren(...items) { this.children = items; },
+      dataset: {}, setAttribute() {}, append(...items) { this.children = items; }, replaceChildren(...items) { this.children = items; },
       addEventListener(name, fn) { this[name] = fn; }
     };
   }
@@ -37,8 +37,37 @@ test('model change refreshes the agent step, warning and launch button before an
     t.after(() => saved ? Object.defineProperty(globalThis, key, saved) : delete globalThis[key]);
     globalThis[key] = value;
   }
-  await import('../site/measure.js');
+  await import('../site/measure.js?test=' + encodeURIComponent(t.name));
   await setImmediate();
+  return {getElementById, poll, endpoints, setOffline(value) { offline = value; }};
+}
+
+test('the launcher shows only solver time against the limit, including during grading', async t => {
+  const {getElementById, poll, endpoints} = await launcher(t);
+  getElementById('timeline').children = [];
+  const job = endpoints['api/demo'].job = {mode: 'run', phase: 'preparing', timeout_seconds: 7200, elapsed_seconds: 15};
+  async function fields() {
+    poll();
+    await setImmediate();
+    return getElementById('job-kv').children.map(row => row.textContent + row.children[0].textContent).join(' ');
+  }
+  assert.match(await fields(), /Лимит решения: 2:00:00/);
+  assert.doesNotMatch(await fields(), /Время решения|Прошло/);
+  Object.assign(job, {phase: 'solving', solve_seconds: 0});
+  assert.match(await fields(), /Время решения: 0:00/);
+  job.solve_seconds = 2066;
+  for (const phase of ['solving', 'checking_gates', 'grading', 'publishing', 'finished']) {
+    Object.assign(job, {phase, elapsed_seconds: job.elapsed_seconds + 600});
+    const text = await fields();
+    assert.match(text, /Время решения: 34:26/);
+    assert.doesNotMatch(text, /Прошло/);
+  }
+  Object.assign(job, {mode: 'regrade', phase: 'grading', solve_seconds: null});
+  assert.doesNotMatch(await fields(), /Время решения|Лимит решения|Прошло/);
+});
+
+test('model change refreshes the agent step, warning and launch button before any run', async t => {
+  const {getElementById, poll, endpoints, setOffline} = await launcher(t);
   const model = getElementById('model'), message = getElementById('start-message');
   assert.equal(message.hidden, false);
   assert.match(message.textContent, /не подтверждена/);
@@ -72,12 +101,12 @@ test('model change refreshes the agent step, warning and launch button before an
   poll();
   await setImmediate();
   assert.equal(getElementById('start').disabled, false);
-  offline = true;
+  setOffline(true);
   poll();
   await setImmediate();
   assert.equal(getElementById('offline').hidden, false);
   assert.equal(getElementById('launch-panel').hidden, true);
-  offline = false;
+  setOffline(false);
   poll();
   await setImmediate();
   assert.equal(getElementById('offline').hidden, true);

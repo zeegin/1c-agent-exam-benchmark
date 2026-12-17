@@ -298,6 +298,25 @@ def export(root, stage):
     atomic(stage / 'demo.json', data)
 
 
+def solve_seconds(run, phase):
+    """Use the supervisor's duration as soon as the agent exits, even before grading."""
+    result, process = run / 'result.json', run / 'process.json'
+    raw = run / 'raw/stdout.jsonl'
+    try:
+        if result.is_file():
+            return round(read(result)['time']['solve_ms'] / 1000)
+        if process.is_file():
+            return round(read(process)['elapsed_ms'] / 1000)
+        if phase != 'solving' or not raw.is_file():
+            return None
+        # The supervisor creates both streams at launch. Appending output changes
+        # the file mtime, but not the directory mtime on systems without birthtime.
+        started = getattr(raw.stat(), 'st_birthtime', None) or raw.parent.stat().st_mtime
+        return max(0, round(time.time() - started))
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
 class Controller:
     def __init__(self, root=ROOT):
         self.root = root
@@ -312,7 +331,8 @@ class Controller:
         if state:
             job = self.root / '.local/demo/jobs' / state['job_id']
             state = read(job / 'status.json')
-            state['elapsed_seconds'] = round(state.get('ended_unix', time.time()) - state['started_unix'])
+            run = self.root / '.local/runs' / state.get('run_id', job.name)
+            raw = run / 'raw/stdout.jsonl'
             if state['phase'] in ACTIVE:
                 if self.process and self.process.pid == state.get('pid') and self.process.poll() is not None:
                     state.update(phase='failed', error='Рабочий процесс завершился. Подробности в локальном журнале.')
@@ -320,13 +340,13 @@ class Controller:
                 elif not alive(state.get('pid')) and time.time() - state['started_unix'] > 10:
                     state.update(phase='failed', error='Рабочий процесс прерван; сохранённые результаты доступны ниже.')
                     atomic(job / 'status.json', state)
-                state['elapsed_seconds'] = round(time.time() - state['started_unix'])
-                run = self.root / '.local/runs' / state['run_id']
-                raw = run / 'raw/stdout.jsonl'
-                if state['phase'] == 'preparing' and raw.exists():
+                if state.get('mode') != 'regrade' and state['phase'] == 'preparing' and raw.exists():
                     state['phase'] = 'solving'
                 state['activity_bytes'] = raw.stat().st_size if raw.exists() else 0
                 state['cases_completed'] = len(list((job / 'grade').glob('*/observations.json')))
+            state['elapsed_seconds'] = round(state.get('ended_unix', time.time()) - state['started_unix'])
+            if state.get('mode') != 'regrade':
+                state['solve_seconds'] = solve_seconds(run, state['phase'])
         try:
             prerequisites(self.root)
             ready, error = True, None
@@ -340,7 +360,7 @@ class Controller:
             ready, error = False, messages.get(str(problem), 'Не удалось проверить настройки стенда. Подробности доступны в локальном журнале.')
         if state:
             state = {key: state[key] for key in ('job_id','run_id','mode','harness','agent','model','phase','started_unix','ended_unix','timeout_seconds',
-                     'completed_at','elapsed_seconds','activity_bytes','cases_completed','error','process_status') if key in state}
+                     'completed_at','elapsed_seconds','solve_seconds','activity_bytes','cases_completed','error','process_status') if key in state}
         return {'enabled': True, 'ready': ready, 'readiness_error': error, 'csrf': self.token,
                 'operator_required': not (self.root / '.local/community/operator.json').is_file() or not read(self.root / '.local/community/operator.json').get('github'),
                 'model': cfg['model'], 'platform': cfg['platform_version'], 'timeout_seconds': cfg['timeout_seconds'],
