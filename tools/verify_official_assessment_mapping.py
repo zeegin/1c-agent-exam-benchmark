@@ -116,7 +116,7 @@ def main():
         check(set(item['current_coverage']['pilot_assertion_rule_ids']) <= set(GRADER_PROFILE['rules']), 'Unknown pilot assertion')
         check(item['applicability'] in {'applicable', 'conditional', 'unresolved', 'not_applicable'}, 'Unknown applicability')
         check(item['mapping_relation'] in m['definitions'], 'Unknown relation')
-        check(not item['deduction']['automatic_eligible'], 'Uncalibrated penalty enabled')
+        check(not item['deduction']['automatic_eligible'], 'Unverified penalty enabled')
         check(not item['current_coverage']['official_penalty_fully_verified'], 'False full-coverage claim')
         check(item['planned_check']['implementation'] == 'not_implemented' and item['planned_check']['execution'] == 'not_run', 'Planned check presented as executed')
     check(not m['ready'] and not m['scoring']['enabled'] and not m['ai_judge'], 'Unsafe profile status')

@@ -1,14 +1,13 @@
-"""Opt-in, isolated integration test of the PR14 observer. No exam or calibration runner."""
+"""Opt-in, isolated integration test of the PR14 observer. No exam or fixture runner."""
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
-import uuid
 
 from exam_bench import pr
-from exam_bench.calibration import generate
-from exam_bench.calibration_pr import NS
+from tests.controls.fixture import generate
+from tests.controls.fixture_pr import install_recalculation
 from exam_bench.common import tree_manifest
 from exam_bench.grader import HELPERS
 from exam_bench.observer import inject
@@ -17,48 +16,6 @@ from exam_bench.platform import OneC, CommandError
 from exam_bench.runtime import platform_binary, require_execution_mode
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def install_recalculation(src, active):
-    chart = src / 'ChartsOfCalculationTypes/ОсновныеНачисления.xml'
-    chart.write_text(chart.read_text(encoding='utf-8-sig').replace(
-        '<DependenceOnCalculationTypes>DontUse', '<DependenceOnCalculationTypes>OnRegistrationPeriod'
-    ).replace('<BaseCalculationTypes/>', '<BaseCalculationTypes><xr:Item xsi:type="xr:MDObjectRef">'
-              'ChartOfCalculationTypes.ОсновныеНачисления</xr:Item></BaseCalculationTypes>'))
-    register = src / 'CalculationRegisters/BenchPayroll.xml'
-    register.write_text(register.read_text().replace('<BasePeriod>false', '<BasePeriod>true').replace('</ChildObjects>', '<Recalculation>Reprice</Recalculation></ChildObjects>', 1))
-    folder = register.with_suffix('') / 'Recalculations'
-    folder.mkdir(parents=True)
-    types = ''.join(f'<xr:GeneratedType name="Recalculation{kind}.BenchPayroll.Reprice" category="{kind}">'
-                    f'<xr:TypeId>{uuid.uuid4()}</xr:TypeId><xr:ValueId>{uuid.uuid4()}</xr:ValueId></xr:GeneratedType>'
-                    for kind in ('Record', 'Manager', 'RecordSet'))
-    (folder / 'Reprice.xml').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
-<MetaDataObject {NS}><Recalculation uuid="{uuid.uuid4()}"><InternalInfo>{types}</InternalInfo>
-<Properties><Name>Reprice</Name><Synonym/><Comment/><DataLockControlMode>Managed</DataLockControlMode></Properties>
-<ChildObjects><Dimension uuid="{uuid.uuid4()}"><Properties><Name>Employee</Name><Synonym/><Comment/>
-<RegisterDimension>CalculationRegister.BenchPayroll.Dimension.Employee</RegisterDimension>
-<LeadingRegisterData/></Properties></Dimension></ChildObjects></Recalculation></MetaDataObject>''')
-    if active:
-        path = src / 'Documents/НачислениеЗарплаты/Ext/ObjectModule.bsl'
-        text = path.read_text()
-        start = text.index('Процедура ОбработкаПроведения')
-        end = text.index('КонецПроцедуры', start)
-        path.write_text(text[:end] + '''
- Для Каждого Стр Из ОсновныеНачисления Цикл
-  Если Стр.ВидРасчета = ПланыВидовРасчета.ОсновныеНачисления.Командировка Тогда
-   Запрос = Новый Запрос("ВЫБРАТЬ ПЕРВЫЕ 1 Т.Регистратор, Т.ВидРасчета ИЗ РегистрРасчета.BenchPayroll КАК Т ГДЕ Т.Employee = &Сотр И Т.ПериодРегистрации = &Месяц");
-   Запрос.УстановитьПараметр("Сотр", Стр.Сотрудник);
-   Запрос.УстановитьПараметр("Месяц", НачалоМесяца(Стр.ДатаНачала));
-   ТарифЗаМесяц = Запрос.Выполнить().Выбрать();
-   Если Не ТарифЗаМесяц.Следующий() Тогда ВызватьИсключение "Не найден предшествующий тариф"; КонецЕсли;
-   Пересчет = РегистрыРасчета.BenchPayroll.Перерасчеты.Reprice.СоздатьНаборЗаписей();
-   Пересчет.Отбор.ОбъектПерерасчета.Установить(ТарифЗаМесяц.Регистратор);
-   Новая = Пересчет.Добавить(); Новая.ОбъектПерерасчета = ТарифЗаМесяц.Регистратор;
-   Новая.ВидРасчета = ТарифЗаМесяц.ВидРасчета; Новая.Employee = Стр.Сотрудник;
-   Пересчет.Записать(Ложь);
-  КонецЕсли;
- КонецЦикла;
-''' + text[end:])
 
 
 @unittest.skipUnless(os.environ.get('EXAM_PR14_STARTER_SRC'), 'requires isolated 1C and exported starter')
@@ -70,9 +27,10 @@ class NativeRecalculation(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix='pr14-') as td:
                 work = Path(td).resolve()
                 src = work / 'src'
-                binding = generate(Path(os.environ['EXAM_PR14_STARTER_SRC']), src)
-                if mode != 'absent':
-                    install_recalculation(src, mode == 'active')
+                binding = generate(Path(os.environ['EXAM_PR14_STARTER_SRC']), src,
+                                   mutant='recalculation_used' if mode == 'active' else None)
+                if mode == 'unused':
+                    install_recalculation(src, active=False)
                 original = tree_manifest(src)
                 static = pr.static_signs(src, binding)
                 observer = pr.code(binding, pr.CASES['pr_backdate'], HELPERS, static['recalculation_tables'])

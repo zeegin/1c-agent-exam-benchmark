@@ -12,7 +12,6 @@ from test_community_results import fixture
 class RecheckIncompleteTests(unittest.TestCase):
     def run_recheck(self, root, errors, *, allowed=True, **options):
         folder = fixture(root)
-        write(root / 'calibration.json', {})
         task = root / 'tasks/1c-platform-official-sample'
         write(task / 'checks.json', {'requirements': []})
         write(task / 'private/official-assessment-mapping.json', {})
@@ -22,7 +21,7 @@ class RecheckIncompleteTests(unittest.TestCase):
         assessment = {'score': score, 'statuses': {'F1C-OU01': {'status': 'not_assessed'}}}
         grade = {'rules': [{'id': 'OU01', 'verdict': 'inconclusive'}], 'errors': errors, 'observations': {}}
         patches = {
-            'tools.demo_runner.prerequisites': ({'starter_dt': 'starter.dt', 'calibration': 'calibration.json'}, {}),
+            'tools.demo_runner.prerequisites': {'starter_dt': 'starter.dt'},
             'exam_bench.runtime.platform_binary': Path('platform'),
             'exam_bench.runtime.machine_identity': {},
             'exam_bench.common.grading_fingerprint': {},

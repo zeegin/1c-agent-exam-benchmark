@@ -3,8 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from exam_bench import smoke_check as smoke
-from exam_bench.preflight import verify_calibration
+from tests.controls import smoke_check as smoke
 
 
 def fake_generate(starter, target, variant, mutant=None):
@@ -26,19 +25,18 @@ class SmokeCheck(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td, \
              patch.object(smoke, 'generate', side_effect=fake_generate), patch.object(smoke, 'grade', side_effect=grade) as g, \
              patch('exam_bench.runtime.require_execution_mode'), \
-             patch('exam_bench.calibration_query.run', return_value={'passed': query_passed}), \
-             patch('exam_bench.calibration_periodicity.run', return_value={'passed': periodicity_passed}), \
-             patch('exam_bench.calibration_characteristics.run', return_value={'passed': characteristics_passed}), \
+             patch('tests.controls.fixture_query.run', return_value={'passed': query_passed}), \
+             patch('tests.controls.fixture_periodicity.run', return_value={'passed': periodicity_passed}), \
+             patch('tests.controls.fixture_characteristics.run', return_value={'passed': characteristics_passed}), \
              patch('exam_bench.runtime.platform_binary', return_value=str(Path('/bin/sh').resolve())), \
              patch('exam_bench.runtime.machine_identity', return_value={'os': 'TestOS'}):
             return smoke.smoke_check(Path(td), Path(td) / 'dt', '/bin/sh', Path(td) / 'smoke'), g
 
     def test_correct_variant_passes_and_known_mistake_is_caught(self):
         summary, grade = self.run_check(grading([{'id': 'BU13', 'verdict': 'pass'}, {'id': 'PR02', 'verdict': 'inconclusive'}]))
-        self.assertTrue(summary['accepted'])
+        self.assertTrue(summary['passed'])
         self.assertEqual(grade.call_count, 2)
         self.assertEqual(grade.call_args_list[0].args[5], smoke.CASES)
-        verify_calibration(summary)  # the stand accepts it like a calibration
 
     def test_any_failure_is_reported(self):
         cases = [(grading([{'id': 'BU13', 'verdict': 'fail'}]), 'correct variant failed: BU13'),
@@ -47,23 +45,23 @@ class SmokeCheck(unittest.TestCase):
         for grade, reason in cases:
             with self.subTest(reason=reason):
                 summary, _ = self.run_check(grade)
-                self.assertFalse(summary['accepted'])
+                self.assertFalse(summary['passed'])
                 self.assertEqual(summary['reason'], reason)
 
-    def test_failed_query_parameter_calibration_is_reported(self):
+    def test_failed_query_parameter_fixture_is_reported(self):
         summary, _ = self.run_check(grading([{'id': 'BU13', 'verdict': 'pass'}]), query_passed=False)
-        self.assertFalse(summary['accepted'])
-        self.assertEqual(summary['reason'], 'table parameter calibration failed')
+        self.assertFalse(summary['passed'])
+        self.assertEqual(summary['reason'], 'table parameter fixture failed')
 
-    def test_failed_periodicity_calibration_is_reported(self):
+    def test_failed_periodicity_fixture_is_reported(self):
         summary, _ = self.run_check(grading([{'id': 'BU13', 'verdict': 'pass'}]), periodicity_passed=False)
-        self.assertFalse(summary['accepted'])
-        self.assertEqual(summary['reason'], 'periodicity calibration failed')
+        self.assertFalse(summary['passed'])
+        self.assertEqual(summary['reason'], 'periodicity fixture failed')
 
-    def test_failed_characteristics_calibration_is_reported(self):
+    def test_failed_characteristics_fixture_is_reported(self):
         summary, _ = self.run_check(grading([{'id': 'BU13', 'verdict': 'pass'}]), characteristics_passed=False)
-        self.assertFalse(summary['accepted'])
-        self.assertEqual(summary['reason'], 'characteristics calibration failed')
+        self.assertFalse(summary['passed'])
+        self.assertEqual(summary['reason'], 'characteristics fixture failed')
 
 
 if __name__ == '__main__':

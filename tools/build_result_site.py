@@ -197,7 +197,7 @@ WORKSPACE = [
 ]
 WITHHELD = [
     'Тестовые данные и ожидаемые результаты стенда (сценарии, суммы, остатки)',
-    'Код проверяющего и калибровочные решения',
+    'Код проверяющего и тестовые конфигурации',
     'Ответы на вопросы по билету (Q01–Q09) и разметка требований — это трактовка проверяющего',
     'Решения и результаты других прогонов',
     'Веб-поиск и встроенные интеграции клиента (сеть из shell открыта)',
@@ -390,7 +390,7 @@ def build(root=ROOT, output=None, catalogue_only=False):
         charges = normalize_charges(assessment, penalties)
         supplemental_file = run / 'compatible-binding-v1/result.json'
         supplemental = read(supplemental_file) if supplemental_file.exists() else None
-        # A later calibrated re-evaluation of the same frozen artifact (tools/regrade_runs.py) supersedes it.
+        # A later re-evaluation of the same frozen artifact (tools/regrade_runs.py) supersedes it.
         evaluations = sorted((read(e) for e in (root / '.local/assessments' / run.name).glob('*/evaluation.json')),
                              key=lambda e: e['created_at'])
         evaluations = [e for e in evaluations if e['artifact_manifest_sha256'] == digest(run / 'artifact-manifest.json')]

@@ -9,7 +9,7 @@
     278
   ],
   "extraction": "Preface before Примеры заданий: from the Word document; tables drawn with ASCII borders; same words as the official text",
-  "owner_policy_sha256": "474d792c32f1dd7ccb5a23366c9abfa3081b6ca7def44276aaad89b8457b3e89",
+  "owner_policy_sha256": "ce3ac619291c3f24f46263c217548a52640ce3a3b02e0b38226a5187a2884e1b",
   "execution_policy_sha256": "a07ceb95f2ac460a3241aefe9a153f41d6dfd7c992c1f9d3975aff86d97c16b7",
   "output_sha256": {
     "public/methodical-requirements.txt": "02efef3711ee4a8577ee17db97dac80cb7c5ef2508f5476f53cc1b8f0a0fbfdf",

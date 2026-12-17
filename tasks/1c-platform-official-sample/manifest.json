@@ -68,8 +68,6 @@
     "profile_id": "bu-technical-v1",
     "whole_ticket_verdict": false,
     "coverage": "BU02 posting cost/balance only; BU10/BU12/BU13 selected fixtures",
-    "calibration_ref": "../../.local/calibration/accepted-v2/summary.json",
-    "readonly_calibration_verified": true,
     "historical": true
   }
 }

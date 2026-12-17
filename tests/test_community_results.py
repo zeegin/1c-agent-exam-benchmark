@@ -22,7 +22,7 @@ def fixture(root, name='demo-test'):
     (f / 'src/Configuration.xml').write_text('<Configuration/>')
     (f / 'solution.dt').write_bytes(b'fixture, not a platform DT')
     (f / 'README.txt').write_text('test fixture')
-    for file in ('binding.json', 'calibration.json', 'assessment.json', 'grading-implementation.json'):
+    for file in ('binding.json', 'assessment.json', 'grading-implementation.json'):
         write(f / file, {})
     write(f / 'measurement.json', {'operator': {'name': 'Test author', 'github': 'tester'},
           'environment': {'capture_timing': 'before_run', 'hardware': {'cpu': 'Test CPU'}, 'os': {'system': 'TestOS'}}})
@@ -34,21 +34,27 @@ def fixture(root, name='demo-test'):
 
 
 class CommunityBundle(unittest.TestCase):
-    def test_evaluation_pins_original_calibration(self):
-        from tools.community_results import evaluation_calibration
-        from exam_bench.common import digest
+    def test_modified_evaluation_blocks_export_before_1c(self):
+        from tools.community_results import _prepare_bundle
+        with tempfile.TemporaryDirectory() as td, patch.dict(os.environ):
+            root = Path(td)
+            job = root / '.local/demo/jobs/demo-test'
+            write(root / '.local/demo/config.json', {'machine_config': 'machine.json'})
+            write(job / 'evaluation.json', {'run_id': 'demo-test'})
+            write(job / 'status.json', {'evaluation_sha256': 'wrong'})
+            with self.assertRaisesRegex(ValueError, 'Evaluation changed'):
+                _prepare_bundle('demo-test', root)
+
+    def test_new_bundle_needs_no_extra_attachments(self):
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td)
-            src=root/'original.json'
-            write(src, {'accepted': True, 'mode':'smoke', 'private':'hidden'})
-            evaluation={'calibration_ref':src.name, 'calibration_sha256':digest(src)}
-            public=evaluation_calibration(root,evaluation)
-            self.assertEqual(public['source_sha256'],digest(src))
-            self.assertEqual(public['mode'],'smoke')
-            self.assertNotIn('private',public)
-            write(src, {'accepted': True,'mode':'full'})
-            with self.assertRaises(ValueError):evaluation_calibration(root,evaluation)
-            with self.assertRaises(ValueError):evaluation_calibration(root,{})
+            folder = fixture(Path(td))
+            data = validate_bundle(folder)
+            write(folder / 'extra.json', {})
+            files = tree_manifest(folder)
+            files.pop('manifest.json')
+            write(folder / 'manifest.json', dict(data, files=files))
+            with self.assertRaisesRegex(ValueError, 'Unsupported artifact'):
+                validate_bundle(folder)
 
     def test_pr_is_one_new_submission_or_code_only(self):
         from tools import validate_community_pr as pr

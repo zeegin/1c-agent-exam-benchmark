@@ -276,7 +276,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -378,7 +378,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -421,7 +421,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -464,7 +464,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -504,7 +504,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -544,7 +544,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -588,7 +588,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -629,7 +629,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -670,7 +670,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -712,7 +712,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -760,7 +760,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -810,7 +810,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -912,7 +912,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -954,7 +954,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -996,7 +996,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1032,7 +1032,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1077,7 +1077,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1113,7 +1113,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1152,7 +1152,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1191,7 +1191,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1227,7 +1227,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1263,7 +1263,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1299,7 +1299,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1344,7 +1344,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1380,7 +1380,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1416,7 +1416,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -1452,7 +1452,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1497,7 +1497,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1506,7 +1506,7 @@
    "formalization": "mixed",
    "planned_check": {
     "id": "OAC-GEN28",
-    "description": "Только откалиброванные признаки в коде проведения (запросы в цикле, лишние выборки и т.п.); замеры времени не используются (решение A13).",
+    "description": "Только проверенные признаки в коде проведения (запросы в цикле, лишние выборки и т.п.); замеры времени не используются (решение A13).",
     "implementation": "not_implemented",
     "execution": "not_run"
    },
@@ -1533,7 +1533,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1569,7 +1569,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1610,7 +1610,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1652,7 +1652,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1688,7 +1688,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1725,7 +1725,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1783,7 +1783,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1825,7 +1825,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -1864,7 +1864,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1906,7 +1906,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -1960,7 +1960,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2002,7 +2002,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2060,7 +2060,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2100,7 +2100,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -2139,7 +2139,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2178,7 +2178,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -2217,7 +2217,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -2256,7 +2256,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2296,7 +2296,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2338,7 +2338,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2379,7 +2379,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2435,7 +2435,7 @@
     "maximum": "3.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2477,7 +2477,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2517,7 +2517,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -2557,7 +2557,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2598,7 +2598,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2638,7 +2638,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2678,7 +2678,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2717,7 +2717,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -2756,7 +2756,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -2800,7 +2800,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2844,7 +2844,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -2888,7 +2888,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -2929,7 +2929,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -2968,7 +2968,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -3006,7 +3006,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -3044,7 +3044,7 @@
     "maximum": "2.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "conditional",
@@ -3085,7 +3085,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3123,7 +3123,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3161,7 +3161,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3199,7 +3199,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3237,7 +3237,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3275,7 +3275,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3313,7 +3313,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3351,7 +3351,7 @@
     "maximum": "1.0",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3389,7 +3389,7 @@
     "maximum": "0.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "not_applicable",
@@ -3427,7 +3427,7 @@
     "maximum": "1.5",
     "unit": "points",
     "automatic_eligible": false,
-    "reason": "No calibrated penalty classifier; owner policy specified, remaining readiness issues open",
+    "reason": "No verified penalty classifier; owner policy specified, remaining readiness issues open",
     "charge_under_owner_policy": "minimum_after_applicability_and_violation_proved"
    },
    "applicability": "applicable",
@@ -3585,7 +3585,7 @@
   {
    "id": "A13",
    "title": "Назначение метрик",
-   "boundary": "Неэффективность доказывается только откалиброванными признаками в коде (запрос в цикле, обход виртуальных таблиц и т.п.). Замеры времени не используются; токены и время агента — цена прогона, а не качество решения.",
+   "boundary": "Неэффективность доказывается только проверенными признаками в коде (запрос в цикле, обход виртуальных таблиц и т.п.). Замеры времени не используются; токены и время агента — цена прогона, а не качество решения.",
    "state": "resolved",
    "previous_boundary": "Токены и время агента не являются критерием эффективности учётного алгоритма. Нужны независимые runtime-нагрузки.",
    "type": "stand_rule",
@@ -3596,7 +3596,7 @@
  "owner_policy": {
   "path": "private/owner-scoring-policy.json",
   "id": "owner-scoring-policy-v4",
-  "sha256": "474d792c32f1dd7ccb5a23366c9abfa3081b6ca7def44276aaad89b8457b3e89",
+  "sha256": "ce3ac619291c3f24f46263c217548a52640ce3a3b02e0b38226a5187a2884e1b",
   "authority": "benchmark_owner",
   "is_official_1c_policy": false,
   "integrated_into_grader": true
@@ -4580,5 +4580,5 @@
    "gap": []
   }
  },
- "runtime_interpretation": "Historical curatorial coverage snapshot. ready/scoring.enabled/automatic_eligible describe full official calibration, not whether exam_bench.penalties.assess runs. Current scoring policy is owner-scoring-policy-v4; current coverage is recorded per assessment."
+ "runtime_interpretation": "Historical curatorial coverage snapshot. ready/scoring.enabled/automatic_eligible describe full official testing, not whether exam_bench.penalties.assess runs. Current scoring policy is owner-scoring-policy-v4; current coverage is recorded per assessment."
 }

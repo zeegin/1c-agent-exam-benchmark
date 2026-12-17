@@ -22,19 +22,9 @@ class CoverageAudit(unittest.TestCase):
                 with self.subTest(side=side,action=action), self.assertRaises(ValueError):
                     audit(book,ticket)
 
-    def test_runtime_drift_cannot_be_hidden_by_matching_full_fingerprint(self):
-        current={'grader.py':'test'}
-        result=audit(read(BOOK),read(TICKET),{'accepted':True,'fingerprint_version':2,
-                    'implementation_files':current,'runtime_implementation_files':{}},current)
-        self.assertFalse(result['native_calibration']['current_grader'])
-
-    def test_old_calibration_is_not_presented_as_current(self):
-        book, ticket = read(BOOK), read(TICKET)
-        result = audit(book, ticket, {'accepted': True, 'implementation_files': {'a': 'old'},
-                                     'query_parameter_calibration': {'passed': True}}, {'a': 'new'})
-        self.assertTrue(result['native_calibration']['accepted'])
-        self.assertFalse(result['native_calibration']['current_grader'])
-        self.assertTrue(result['native_calibration']['query_parameter_passed'])
+    def test_audit_needs_only_catalogue_and_ticket(self):
+        self.assertEqual(set(audit(read(BOOK), read(TICKET))),
+                         {'schema_version', 'discrepancies', 'partial_requirements'})
 
 
 if __name__ == '__main__':

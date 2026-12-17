@@ -155,7 +155,7 @@ def integrate(rules, observations, binding, selected_cases=None):
 
     A previously failing assertion remains a failure. A missing new scenario
     prevents a pass only in the full run or when the caller selected that
-    scenario explicitly; other targeted calibration runs remain unchanged.
+    scenario explicitly; other targeted tests remain unchanged.
     OU20's characteristic-value requirement remains under its existing test.
     """
     mappings = {'report_balance_contrast': 'OU19', 'report_sales_cardinality': 'OU21'}

@@ -85,15 +85,15 @@ class Readiness(unittest.TestCase):
                                 cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_steps_in_order_and_not_ready_without_calibration(self):
+    def test_steps_in_order_and_not_ready_without_export(self):
         with tempfile.TemporaryDirectory() as td:
             root = stand(td)
             state = readiness.snapshot(root)
             self.assertEqual([s['id'] for s in state['steps']],
-                             ['github', 'platform', 'protection', 'agent', 'isolation', 'starter', 'calibration', 'harnesses'])
+                             ['github', 'platform', 'protection', 'agent', 'isolation', 'starter', 'export', 'harnesses'])
             self.assertFalse(state['ready'])
             self.assertEqual(next(s for s in state['steps'] if s['id'] == 'starter')['state'], 'ok')
-            self.assertIn(next(s for s in state['steps'] if s['id'] == 'calibration')['state'], ('missing', 'blocked'))
+            self.assertIn(next(s for s in state['steps'] if s['id'] == 'export')['state'], ('missing', 'blocked'))
 
     def test_only_discovered_programs_can_be_selected(self):
         with tempfile.TemporaryDirectory() as td:
@@ -169,7 +169,7 @@ class ReadinessHTTP(unittest.TestCase):
         server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            url = f'http://127.0.0.1:{server.server_port}/api/readiness/calibrate'
+            url = f'http://127.0.0.1:{server.server_port}/api/readiness/setup'
             with patch('tools.readiness.act') as act:
                 for headers in ({}, {'X-Demo-Token': 'test-csrf', 'Origin': 'https://unrelated.example'}):
                     request = urllib.request.Request(url, data=b'{}', headers={'Content-Type': 'application/json', **headers})

@@ -61,7 +61,6 @@ def publish(record, folder, root, *, allow_incomplete=False):
                   and all(s['status'] != 'not_assessed' for s in record['assessment']['statuses'].values())
                   and all(r['verdict'] in ('pass','fail') for r in record['rules'])),
               'demo_sections': record['gates'].get('demo_data', {}).get('sections', {}),
-              'calibration_sha256': record.get('calibration_sha256'), 'calibration_mode': record.get('calibration_mode'),
               'grade_ms': record.get('grade_ms'),
               'gates': {k: v.get('status', 'passed' if v.get('passed') else 'failed')
                         for k, v in record['gates'].items()}}

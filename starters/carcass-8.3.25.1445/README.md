@@ -11,7 +11,7 @@
 Хеш совпадает с закреплённым в `starter.json`; файл сохранён без изменений.
 Квитанция загрузки — `download.json`.
 
-В командах `prepare`, `calibrate`, `create_run_plan.py` и `start` используйте
+В командах `prepare`, `create_run_plan.py` и `start` используйте
 этот путь вместо `.local/sources/...`:
 
 ```

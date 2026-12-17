@@ -2,8 +2,8 @@ import copy
 import unittest
 
 from exam_bench.report_query_checks import evaluate, integrate
-from exam_bench.calibration_ou import STATEMENT_QUERY
-from exam_bench.calibration_report_query_checks import _turnovers_only, JOIN_MULTIPLY
+from tests.controls.fixture_ou import STATEMENT_QUERY
+from tests.controls.fixture_report_query_checks import _turnovers_only, JOIN_MULTIPLY
 
 
 FIELDS = {

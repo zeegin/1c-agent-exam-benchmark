@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from exam_bench.common import digest, grading_fingerprint, tree_manifest, utc
 
+RUN_FIELDS = ('client', 'model', 'client_version', 'reasoning_effort', 'harness', 'billing_channel',
+            'solve_timeout_seconds', 'time_series', 'delegation', 'network_profile', 'deadline_disclosed', 'statement_sha256',
+            'starter_dt_sha256', 'profile_sha256', 'execution_policy_sha256')
 UPSTREAM = 'zeegin/1c-agent-exam-benchmark'
 ID = re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$')
 
@@ -189,25 +192,6 @@ def prepare_bundle(job_id, root=ROOT):
         return _prepare_bundle(require_visible_result(job_id, root), root)
 
 
-def evaluation_calibration(root, evaluation):
-    ref = evaluation.get('calibration_ref')
-    if not ref:
-        raise ValueError('Missing evaluation calibration reference')
-    path = (root / ref).resolve()
-    if not path.is_relative_to(root.resolve()) or not path.is_file():
-        raise ValueError('Original calibration is unavailable')
-    raw = path.read_bytes()
-    sha = hashlib.sha256(raw).hexdigest()
-    if sha != evaluation.get('calibration_sha256'):
-        raise ValueError('Evaluation calibration checksum mismatch')
-    source = json.loads(raw)
-    if source.get('accepted') is not True:
-        raise ValueError('Evaluation calibration was not accepted')
-    result = {k: source.get(k) for k in ('accepted', 'profile_id', 'grader_sha256', 'implementation_files',
-              'readonly_sources_verified', 'fingerprint_version', 'runtime_implementation_files')}
-    return dict(result, source_sha256=sha, mode=source.get('mode', 'full'))
-
-
 def _prepare_bundle(job_id, root=ROOT):
     """Build DT from immutable XML in a fresh base; never edit the solver's artifacts."""
     from tools.demo_runner import public_evaluation
@@ -217,13 +201,15 @@ def _prepare_bundle(job_id, root=ROOT):
     os.environ['EXAM_BENCH_CONFIG'] = str(root / cfg['machine_config'])
     job = root / '.local/demo/jobs' / check_id(job_id)
     evaluation = read(job / 'evaluation.json')
+    if digest(job / 'evaluation.json') != read(job / 'status.json').get('evaluation_sha256'):
+        raise ValueError('Evaluation changed after grading')
     run_id = check_id(evaluation['run_id'])
     run = root / '.local/runs' / run_id
     art = run / 'artifacts'
     frozen = read(run / 'artifact-manifest.json')
-    if tree_manifest(art) != frozen:
+    if (tree_manifest(art) != frozen or
+            digest(run / 'artifact-manifest.json') != evaluation['artifact_manifest_sha256']):
         raise ValueError('Frozen submission changed')
-    calibration = evaluation_calibration(root, evaluation)
     prior_measurement = root / '.local/demo/jobs' / run_id / 'measurement.json'
     if not (job / 'measurement.json').is_file() and prior_measurement.is_file():
         shutil.copyfile(prior_measurement, job / 'measurement.json')
@@ -266,13 +252,12 @@ def _prepare_bundle(job_id, root=ROOT):
         plan = read(run / 'plan.json')
         execution = read(run / 'result.json')
         result = public_evaluation(root, job / 'evaluation.json')
+        if result['evaluation_sha256'] != read(job / 'status.json').get('evaluation_sha256'):
+            raise ValueError('Evaluation changed during export')
         result['downloads'] = []
-        result.update(calibration_sha256=calibration['source_sha256'], calibration_mode=calibration['mode'])
         write(stage / 'evaluation.json', result)
         write(stage / 'measurement.json', measurement)
-        run_record = {k: plan.get(k) for k in ('client', 'model', 'client_version', 'reasoning_effort', 'harness', 'billing_channel',
-            'solve_timeout_seconds', 'time_series', 'delegation', 'network_profile', 'deadline_disclosed', 'statement_sha256',
-            'starter_dt_sha256', 'profile_sha256', 'execution_policy_sha256', 'calibration_sha256')}
+        run_record = {key: plan.get(key) for key in RUN_FIELDS}
         metrics = execution.get('metrics', {})
         run_record.update(started_at=execution.get('started_at'), timing={**(execution.get('time') or {}), 'grade_ms': evaluation.get('grade_ms', (execution.get('time') or {}).get('grade_ms'))},
                           original_submission_valid=execution.get('submission', {}).get('valid'),
@@ -282,7 +267,6 @@ def _prepare_bundle(job_id, root=ROOT):
                           tools={k: metrics.get('tools', {}).get(k) for k in ('mcp_calls', 'unica_calls', 'failed_calls')},
                           process={k: execution.get('process', {}).get(k) for k in ('status', 'exit_code', 'stop_confirmed')})
         write(stage / 'run.json', run_record)
-        write(stage / 'calibration.json', calibration)
         # Keep the full formal assessment for future evaluator comparisons. It is structured evidence, not raw logs.
         write(stage / 'assessment.json', evaluation['assessment'])
         write(stage / 'grading-implementation.json', evaluation['grading_fingerprint'])
@@ -313,10 +297,17 @@ def validate_bundle(folder):
     if files != manifest['files']:
         raise ValueError('Bundle checksum mismatch')
     required = {'src/Configuration.xml', 'binding.json', 'solution.dt', 'evaluation.json', 'measurement.json',
-                'run.json', 'calibration.json', 'assessment.json', 'grading-implementation.json', 'README.txt'}
+                'run.json', 'assessment.json', 'grading-implementation.json', 'README.txt'}
     if not required <= files.keys():
         raise ValueError('XML, DT or measurement evidence is missing')
     fixed = required | {'interpretations.json', 'solution.cf', 'binding-adapter.json', 'binding-adapter-proof.json'}
+    # Historical submissions have one retired attachment. Do not extend the
+    # allowed file types for new submissions or invalidate immutable manifests.
+    retired = {name for name in files if name not in fixed and not name.startswith('src/')}
+    if retired:
+        archived = read(Path(__file__).with_name('legacy_bundles.json'))
+        if archived.get(manifest['submission_id']) == digest(folder / 'manifest.json'):
+            fixed.update(retired)
     for name in files:
         p = folder / name
         if (p.is_symlink() or not p.resolve().is_relative_to(folder.resolve()) or
@@ -326,10 +317,6 @@ def validate_bundle(folder):
             raise ValueError('A file exceeds 95 MiB; split artifact storage is required before submitting')
     operator(read(folder / 'measurement.json')['operator'])
     result = read(folder / 'evaluation.json')
-    calibration = read(folder / 'calibration.json')
-    if 'source_sha256' in calibration and (calibration['source_sha256'] != result.get('calibration_sha256')
-            or calibration.get('mode') != result.get('calibration_mode')):
-        raise ValueError('Calibration identity differs from evaluation')
     if result['run_id'] != manifest['run_id']:
         raise ValueError('Mismatched run ID')
     if result.get('binding_compatibility'):
@@ -429,7 +416,7 @@ def _make_pr(job_id, root=ROOT):
     body = root / '.local/community' / (job_id + '-pr.txt')
     body.write_text('Community measurement from @' + login + '.\n\n'
         'Includes complete frozen XML/BSL, a DT rebuilt from those sources, hardware/environment metadata, '
-        'attribution, formal assessment, calibration fingerprint and file checksums.\n\n'
+        'attribution, formal assessment, grader fingerprint and file checksums.\n\n'
         'The score is contributor-reported; independent reproduction is pending.\n', encoding='utf-8')
     url = command([gh, 'pr', 'create', '--repo', UPSTREAM, '--base', default, '--head', login + ':' + branch,
                    '--title', 'Community result: ' + job_id, '--body-file', body], repo_dir)
@@ -498,6 +485,23 @@ def export_public(root, stage):
                         'archive_sha256': digest(dest / 'solution.zip')})
     from tools.owner_verification import export_receipts
     export_receipts(root, stage, records, current)
+    # The website needs execution conditions and the revision id. Full manifests
+    # (including retired modules) remain byte-for-byte available in the download.
+    known_sources = current.keys() | {p.name for p in (ROOT / 'exam_bench').glob('*.py')}
+    for record in records:
+        plan = record['conditions']
+        record['conditions'] = {key: plan[key] for key in (*RUN_FIELDS, 'started_at', 'timing',
+            'original_submission_valid', 'model_provenance', 'tokens', 'tools', 'process') if key in plan}
+        record['measurement'].get('environment', {}).pop('implementation_files', None)
+        revision = record.get('owner_verification', {}).get('grader', {})
+        if revision.get('fingerprint', {}).keys() - known_sources:
+            revision.pop('fingerprint')
+        for reason in record['regrade_required']:
+            if reason['id'] == 'grader_changed':
+                removed = set(reason['files']) - known_sources
+                if removed:
+                    reason['removed_count'] = len(removed)
+                    reason['files'] = [name for name in reason['files'] if name in known_sources]
     # A regrade is a revision of an existing attempt, not another solver run.
     # Keep every immutable package downloadable, with earlier evaluations nested under the latest.
     grouped = {}

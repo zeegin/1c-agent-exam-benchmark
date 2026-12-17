@@ -11,7 +11,7 @@ from unittest.mock import patch
 from tools import installers, readiness
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED = ('github', 'platform', 'protection', 'agent', 'isolation', 'starter', 'calibration')
+REQUIRED = ('github', 'platform', 'protection', 'agent', 'isolation', 'starter', 'export')
 
 
 def actionable(step):

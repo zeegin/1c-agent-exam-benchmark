@@ -1,0 +1,28 @@
+"""Known defects, required 1C scenarios and target rules."""
+
+MUTATIONS = (
+    ('warehouse_average',['average'],'BU13'),('ignore_manual',['manual'],'BU02'),('double_analog',['shared_short','shared_enough'],'BU12'),('partial_refusal',['oversell','shared_short'],'BU10'),('posting_crash',['oversell','shared_short','average','shared_enough'],'BU10'),
+    ('no_transitive',['chain'],'BU03'),('analog_first',['own_first'],'BU08'),('article_desc',['order'],'BU11'),
+    ('no_substitution',['shared_enough'],'BU09'),('company_stock',['oversell','average'],'BU06'),
+    ('no_revenue',['average'],'BU15'),('cost_wrong_debit',['average'],'BU14'),('receipt_wrong_credit',['average'],'BU07'),
+    ('manual_restricted',['manual'],'BU01'),('article_overwrite',['order'],'BU04'),('warehouse_in_rows',['average'],'BU05'),
+    ('report_ignores_period',['report'],'BU16'),('report_profit_wrong',['report'],'BU17'),
+    ('fifo_as_lifo',['ou_policies'],'OU15'),('lifo_as_fifo',['ou_policies'],'OU16'),('average_as_fifo',['ou_policies'],'OU17'),
+    ('policy_global',['ou_policies'],'OU02'),('department_first_row',['ou_policies'],'OU18'),('department_in_header',['ou_policies'],'OU14'),
+    ('characteristics_swapped',['ou_report'],'OU04'),('properties_merged',['ou_assembly'],'OU05'),
+    ('spec_quantity_reset',['ou_assembly'],'OU07'),('assembly_single_table',['ou_assembly'],'OU09'),
+    ('disassembly_doc',['ou_policies'],'OU06'),('assembly_no_movements',['ou_policies','ou_assembly'],'OU01'),('target_ignored',['ou_assembly'],'OU10'),
+    ('spec_ignored',['ou_assembly'],'OU11'),('extras_ignored',['ou_assembly','ou_assembly_split'],'OU11'),('property_ignored',['ou_assembly'],'OU13'),
+    ('spec_first_version',['ou_history'],'OU12'),('policy_latest',['ou_history'],'OU03'),('spec_nonperiodic',['ou_history'],'OU08'),
+    ('statement_ignores_department',['ou_report'],'OU19'),('statement_without_characteristics',['ou_report'],'OU20'),('ou_sales_profit_wrong',['ou_report'],'OU21'),
+    ('parttime_merged',['pr_tariff'],'PR02'),('schedule_common',['pr_tariff'],'PR03'),('rate_times_days',['pr_tariff'],'PR04'),
+    ('rates_monthly',['pr_tariff'],'PR05'),('rate_no_history',['pr_tariff'],'PR18'),('rate_at_month_end',['pr_tariff'],'PR06'),('one_month_unchecked',['pr_tariff'],'PR16'),
+    ('doc_date_period',['pr_tariff'],'PR18'),('mixed_kinds_refused',['pr_tariff','pr_bonus'],'PR15'),
+    ('trip_displaces_whole_month',['pr_trip'],'PR01'),('no_displacement',['pr_trip','pr_bonus'],'PR10'),('bonus_not_displaced',['pr_trip','pr_bonus'],'PR10'),
+    ('trip_calendar_days',['pr_trip'],'PR11'),('trip_rate_wrong_months',['pr_trip'],'PR12'),('cross_month_refused',['pr_trip'],'PR17'),
+    ('recalculation_used',['pr_backdate'],'PR14'),
+    ('no_backdate',['pr_trip','pr_backdate'],'PR13'),('bonus_includes_head',['pr_bonus'],'PR07'),('bonus_current_month',['pr_bonus'],'PR07'),
+    ('scale_hardcoded',['pr_bonus'],'PR08'),('seniority_from_accounting',['pr_bonus'],'PR09'),('bonus_report_all_months',['pr_bonus'],'PR19'),
+    ('form_no_manager',['forms'],'F01'),('list_truncated',['forms'],'F02'),('list_not_chart',['forms'],'F03'),('fields_all',['forms'],'F04'),('values_not_saved',['forms'],'F05'),
+    ('interface_one_section',['manual'],'G01'),('register_hidden',['manual'],'G02'),('mixed_group',['manual'],'G03'),
+)

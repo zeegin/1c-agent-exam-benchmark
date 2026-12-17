@@ -28,7 +28,7 @@ async function perform(fn) {
 // Actions that change the machine ask first; the rest run on click.
 const confirmations = {
   install: a => `${a.label}? Стенд запустит установку через менеджер пакетов (winget, Homebrew или npm) и примет его условия.`,
-  calibrate: () => 'Проверить грейдер? 1С несколько раз запустится в фоне, это займёт несколько минут. Страницу можно закрыть.',
+  setup: () => 'Развернуть каркас во временной базе 1С и выгрузить исходные файлы?',
 };
 
 async function runAction(a) {
@@ -116,16 +116,7 @@ function groupedHarnessList(items, standBusy) {
 }
 
 function renderSteps(readiness) {
-  // Update counters independently so polling never closes the instrument picker.
-  const progress = readiness.calibration_progress;
-  $('calibration-progress').hidden = !progress;
-  if (progress) {
-    $('calibration-stage').textContent = progress.title;
-    $('calibration-count').textContent = progress.label + ' — ' + progress.value + ' из ' + progress.total;
-    $('calibration-bar').max = progress.total;
-    $('calibration-bar').value = progress.value;
-  }
-  const signature = JSON.stringify(readiness.steps) + busy + launchError;
+  const signature = JSON.stringify(readiness.steps) + readiness.busy + busy + launchError;
   // Do not rebuild while the user is typing a token.
   if (document.activeElement?.closest?.('#steps form')) return;
   if (signature === stepsSignature) return;
@@ -173,7 +164,7 @@ function renderSteps(readiness) {
       form.addEventListener('submit', e => { e.preventDefault(); perform(() => post('api/readiness/' + s.input.action, {value: field.value})); });
       body.append(form);
     }
-    if (s.items?.length) body.append(groupedHarnessList(s.items, readiness.busy && readiness.busy_action !== 'full-calibration'));
+    if (s.items?.length) body.append(groupedHarnessList(s.items, readiness.busy));
     if (s.id === 'harnesses') {
       const add = node('button', 'Добавить инструменты', 'btn small add-harness');
       add.addEventListener('click', showHarnessPrompt);
@@ -181,8 +172,8 @@ function renderSteps(readiness) {
     }
     const acts = node('div', null, 'acts');
     acts.append(...s.actions.map(a => {
-      const b = node('button', a.label, 'btn small' + (a.id === 'calibrate' ? ' primary' : ''));
-      b.disabled = busy || (readiness.busy && a.id === 'calibrate');
+      const b = node('button', a.label, 'btn small' + (a.id === 'setup' ? ' primary' : ''));
+      b.disabled = busy || (readiness.busy && a.id === 'setup');
       b.addEventListener('click', () => perform(() => runAction(a)));
       return b;
     }));
@@ -190,7 +181,7 @@ function renderSteps(readiness) {
     return li;
   }));
   const missing = readiness.steps.filter(s => !s.optional && s.state !== 'ok').map(s => '«' + s.title + '»');
-  $('ready-summary').textContent = progress ? 'Идёт полная калибровка грейдера в 1С.' : readiness.ready ? 'Всё готово к экзамену.' : 'Осталось: ' + missing.join(', ') + '.';
+  $('ready-summary').textContent = readiness.ready ? 'Всё готово к экзамену.' : 'Осталось: ' + missing.join(', ') + '.';
 }
 
 function renderLaunch(readiness, demo) {
@@ -241,7 +232,6 @@ function renderLaunch(readiness, demo) {
   $('regrade-line').hidden = !demo.regrade_available;
   $('regrade').disabled = busy || running || readiness.busy || !demo.enabled;
   $('start-why').textContent = running ? 'Экзамен уже идёт — следите за ходом ниже.'
-    : readiness.calibration_progress ? 'Экзамен станет доступен после успешной калибровки и подготовки стенда.'
     : readiness.busy ? 'Дождитесь окончания подготовки стенда.'
     : !readiness.ready ? 'Завершите обязательные шаги подготовки.'
     : !demo.enabled ? 'Запуск отключён. Откройте стенд через start-demo.cmd или start-demo.sh.'

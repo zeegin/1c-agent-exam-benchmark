@@ -109,9 +109,9 @@ class DemoWorker(unittest.TestCase):
             (task / 'public').mkdir(); (task / 'public/statement.docx').write_bytes(b'fixture')
             atomic(root / 'profiles/ai-exam-execution-policy.json', {'policy_id': 'fixture'})
             (root / 'exam_bench').mkdir()
-            atomic(root / 'calibration.json', {'accepted': True})
+            atomic(root / 'profile.json', {'accepted': True})
             (root / 'starter.dt').write_bytes(b'fixture')
-            cfg = {'calibration': 'calibration.json', 'starter_dt': 'starter.dt', 'starter_source': 'starter',
+            cfg = {'starter_dt': 'starter.dt', 'starter_source': 'starter',
                    'client': 'codex', 'model': 'gpt-test', 'timeout_seconds': 1800}
             calls = []
             run = root / '.local/runs/candidate'
@@ -127,11 +127,11 @@ class DemoWorker(unittest.TestCase):
                 atomic(run / 'result.json', result)
                 return result
 
-            stack.enter_context(patch('tools.demo_runner.prerequisites', return_value=(cfg, {'profile_id': 'test-profile'})))
+            stack.enter_context(patch('tools.demo_runner.prerequisites', return_value=cfg))
             stack.enter_context(patch('tools.demo_runner.subprocess.run', return_value=Mock(stdout='codex-cli test')))
             stack.enter_context(patch('exam_bench.codex.start', side_effect=solve))
             stack.enter_context(patch('exam_bench.materials.delivery_metadata', return_value={}))
-            stack.enter_context(patch('exam_bench.harness.profile_path', return_value=root / 'calibration.json'))
+            stack.enter_context(patch('exam_bench.harness.profile_path', return_value=root / 'profile.json'))
             stack.enter_context(patch('exam_bench.runtime.machine_identity', return_value={'platform_version': 'test'}))
             stack.enter_context(patch('exam_bench.runtime.platform_binary', return_value='fixture'))
             stack.enter_context(patch('exam_bench.submission.strip_extras', return_value=({}, [])))
@@ -155,7 +155,7 @@ class DemoWorker(unittest.TestCase):
             if valid:
                 record=read(job/'evaluation.json')
                 self.assertGreaterEqual(record['grade_ms'],0)
-                self.assertEqual((root/record['calibration_ref']).read_bytes(),(root/'calibration.json').read_bytes())
+                self.assertIn('grading_fingerprint', record)
 
     def test_fresh_attempt_automatically_runs_acceptance(self):
         self.exercise()

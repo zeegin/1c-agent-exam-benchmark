@@ -159,7 +159,7 @@
     "Decisions are owner rules for the benchmark, not changes to the original 1C publication.",
     "Full official penalty detection, coverage and scoring remain unimplemented.",
     "Do not modify the old task delivery contract or historical verdicts retroactively.",
-    "Semantic defect identification and mechanism predicates still require implementation and calibration."
+    "Semantic defect identification and mechanism predicates still require implementation and testing."
   ],
   "execution_budget": {
     "policy_path": "profiles/ai-exam-execution-policy.json",

@@ -279,20 +279,19 @@ def expected_machine(pick):
             'isolation': pick['isolation'], 'os': platform.system(), 'architecture': platform.machine()}
 
 
-def calibration_state(root, pick):
-    """ok / stale / missing for the calibration matching the selected platform and grader."""
-    from tools.stand_calibration import resolve
-    path = root / '.local/demo/config.json'
-    if not path.is_file():
-        return 'missing', None
+def starter_ready(root, pick):
+    from exam_bench.common import digest
+    from tools.demo_runner import config, local_path
     try:
-        cfg = read(path)
-        cfg, calibration = resolve(root, cfg, expected_machine(pick))
+        cfg = config(root)
+        machine = read(local_path(root, cfg['machine_config']))
+        expected = expected_machine(pick)
+        return (all(machine.get(key) == expected[key] for key in ('platform_binary', 'platform_version', 'isolation'))
+                and cfg['platform_version'] == expected['platform_version']
+                and cfg['starter_dt_sha256'] == digest(local_path(root, cfg['starter_dt']))
+                and starter_available(root))
     except (OSError, KeyError, ValueError):
-        return 'stale', 'Грейдер обновился — проверьте его заново.'
-    if calibration.get('machine') != expected_machine(pick):
-        return 'stale', 'Проверка делалась для другой платформы или режима изоляции — проверьте заново.'
-    return 'ok', calibration.get('mode', 'full')
+        return False
 
 
 def starter_available(root):
@@ -325,13 +324,13 @@ def toolkit_failure(folder, reason):
     return 'сеанс 1С завершился до запуска MCP Toolkit'
 
 
-def harness_steps(root, action, calibrated):
+def harness_steps(root, action, prepared):
     """Every shipped harness with its state on this machine and the next thing to do."""
     from tools.demo_runner import harness_options
     from tools.prepare_native_harnesses import catalogue, legacy, target
     options = {h['id']: h for h in harness_options(root) if h['id'] != 'none'}
     working = action.get('phase') == 'working' and action.get('action') == 'harness'
-    has_starter = calibrated or starter_available(root)
+    has_starter = prepared or starter_available(root)
     items = []
     for name, doc in catalogue().items():
         version = doc.get('version', '')
@@ -534,36 +533,21 @@ def snapshot(root=ROOT):
                       None if starter_ok else 'Восстановите файл: git checkout -- ' + STARTER))
 
     prior_ok = all(s['state'] == 'ok' for s in steps if s['id'] in ('platform', 'protection', 'isolation', 'starter'))
-    from tools.stand_calibration import active, progress
-    full = active(root)
-    if full:
-        steps.append(step('calibration', 'Калибровка грейдера', 'working',
-                          'Идёт полная проверка в 1С. Вкладку можно закрыть.'))
-    elif working and action.get('action') == 'setup':
-        steps.append(step('calibration', 'Проверка грейдера', 'working', calibration_progress(root),
-                          'Можно закрыть страницу: работа продолжится.'))
+    prepared = prior_ok and starter_ready(root, pick)
+    if working and action.get('action') == 'setup':
+        steps.append(step('export', 'Выгрузка каркаса', 'working', '1С выгружает исходные файлы каркаса.'))
     elif not prior_ok:
-        steps.append(step('calibration', 'Проверка грейдера', 'blocked', 'Станет доступна после шагов выше.'))
+        steps.append(step('export', 'Выгрузка каркаса', 'blocked', 'Сначала подготовьте платформу и каркас.'))
+    elif prepared:
+        steps.append(step('export', 'Выгрузка каркаса', 'ok', 'Исходные файлы каркаса готовы.'))
     else:
-        state, info = calibration_state(root, pick)
         failed = action.get('action') == 'setup' and action.get('phase') == 'failed'
-        if state == 'ok':
-            steps.append(step('calibration', 'Проверка грейдера', 'ok',
-                              'Полная калибровка пройдена.' if info == 'full' else 'Грейдер работает на этой машине.'))
-        elif failed:
-            steps.append(step('calibration', 'Проверка грейдера', 'missing', action.get('error') or 'Прошлая проверка не прошла.',
-                              'Проверьте, что 1С запускается вручную и лицензия активирована, затем повторите. '
-                              'Журнал: .local/community/worker.log.', [] if working else [('calibrate', 'Повторить проверку')]))
-        else:
-            steps.append(step('calibration', 'Проверка грейдера', 'missing',
-                              info if state == 'stale' else 'Нужна один раз для этой платформы и версии грейдера.',
-                              'Короткая проверка, что грейдер работает на этой машине: 1С разворачивает каркас, '
-                              'загружает правильное решение и решение с известной ошибкой и проверяет их на трёх сценариях. '
-                              'Несколько минут, модель не вызывается.',
-                              [] if working else [('calibrate', 'Проверить грейдер')]))
-
-    calibrated = any(s['id'] == 'calibration' and s['state'] == 'ok' for s in steps)
-    harnesses = harness_steps(root, action, calibrated)
+        steps.append(step('export', 'Выгрузка каркаса', 'missing',
+                          (action.get('error') or 'Не удалось выгрузить каркас.') if failed else
+                          '1С развернёт каркас во временной базе и выгрузит исходные файлы для агента.',
+                          'Журнал находится в .local/community/worker.log.' if failed else None,
+                          [] if working else [('setup', 'Выгрузить каркас')]))
+    harnesses = harness_steps(root, action, prepared)
     usable = [h for h in harnesses if h['state'] != 'unavailable']
     ready_count = sum(h['state'] == 'ready' for h in usable)
     steps.append(step('harnesses', 'Инструменты', 'working' if any(h['state'] == 'preparing' for h in usable) else
@@ -575,26 +559,9 @@ def snapshot(root=ROOT):
                       items=harnesses, optional=True))
 
     required = [s for s in steps if not s.get('optional')]
-    return {'ready': all(s['state'] == 'ok' for s in required), 'busy': working or bool(full),
-            'busy_action': action.get('action') if working else 'full-calibration' if full else None,
-            'calibration_progress': progress(full) if full else None, 'steps': steps}
-
-
-def calibration_progress(root):
-    setups = sorted((root / '.local/community/setup').glob('*'))
-    latest = setups[-1] if setups else None
-    if latest and (latest / 'smoke-check/progress.json').is_file():
-        phase = read(latest / 'smoke-check/progress.json').get('phase')
-        return {'positive': 'Проверяем правильное решение на трёх сценариях…',
-                'mutant': 'Проверяем решение с известной ошибкой…',
-                'query_parameter': 'Проверяем параметры запросов…',
-                'periodicity': 'Проверяем периодичность регистров…',
-                'characteristics': 'Проверяем характеристики…'}.get(phase, 'Проверяем грейдер…')
-    if latest and (latest / 'replay-calibration/progress.json').is_file():
-        phase = read(latest / 'replay-calibration/progress.json').get('phase')
-        return {'code': 'Сверяем код грейдера…', 'platform': 'Проверочный прогон в 1С…',
-                'replay': 'Пересчитываем сохранённые наблюдения…'}.get(phase, 'Проверяем грейдер…')
-    return 'Разворачиваем каркас в 1С…'
+    return {'ready': all(s['state'] == 'ok' for s in required), 'busy': working,
+            'busy_action': action.get('action') if working else None,
+            'steps': steps}
 
 
 def act(action, data, root=ROOT):
@@ -669,10 +636,8 @@ def act(action, data, root=ROOT):
             raise ValueError('Подтверждение нужно только на Windows')
         write(root / '.local/community/settings.json', {**settings(root), 'dedicated_host_confirmed': True})
         return {'saved': True}
-    if action == 'calibrate':
+    if action == 'setup':
         state = snapshot(root)
-        if state.get('calibration_progress'):
-            raise ValueError('Уже идёт полная калибровка грейдера.')
         blocking = [s['title'] for s in state['steps'] if s['id'] in ('platform', 'protection', 'isolation', 'starter') and s['state'] != 'ok']
         if blocking:
             raise ValueError('Сначала выполните шаги: ' + ', '.join(blocking))

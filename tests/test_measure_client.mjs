@@ -60,25 +60,17 @@ test('model change refreshes the agent step, warning and launch button before an
 
   assert.equal(getElementById('model-choice').dataset.model, 'supported');
   const status = endpoints['api/readiness'];
-  status.calibration_progress = {title: 'Прогон 2 из 8', label: 'Получено наблюдений', value: 7, total: 25};
   status.busy = true;
   poll();
   await setImmediate();
-  assert.equal(getElementById('calibration-progress').hidden, false);
-  assert.equal(getElementById('calibration-bar').max, 25);
   assert.equal(getElementById('start').disabled, true);
   const steps = getElementById('steps').children;
-  status.calibration_progress.value = 8;
   poll();
   await setImmediate();
-  assert.equal(getElementById('calibration-count').textContent, 'Получено наблюдений — 8 из 25');
-  assert.equal(getElementById('calibration-bar').value, 8);
   assert.equal(getElementById('steps').children, steps);
   status.busy = false;
-  delete status.calibration_progress;
   poll();
   await setImmediate();
-  assert.equal(getElementById('calibration-progress').hidden, true);
   assert.equal(getElementById('start').disabled, false);
   offline = true;
   poll();

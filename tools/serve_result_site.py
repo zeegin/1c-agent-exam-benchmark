@@ -84,7 +84,7 @@ class StaticHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(payload)
 
     def ensure_controller(self):
-        # Calibration creates the demo configuration while the server is running.
+        # Starter export creates the demo configuration while the server is running.
         if not self.controller and (ROOT / '.local/demo/config.json').is_file():
             from tools.demo_runner import Controller
             controller = Controller(ROOT)

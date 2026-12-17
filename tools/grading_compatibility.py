@@ -2,7 +2,7 @@
 
 Fingerprints stored with each result and owner verification remain untouched. An
 exception is directional and tied to exact file hashes; future changes fail closed.
-It does not alter calibration or permit replaying a run against a changed grader.
+It does not permit replaying a run against a changed grader.
 """
 
 # commit 4a0ad81 changed only claude.normalize's usage counters and missing-data
