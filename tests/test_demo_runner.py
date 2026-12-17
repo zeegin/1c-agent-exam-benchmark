@@ -84,6 +84,45 @@ class DemoHTTP(unittest.TestCase):
 
 
 class DemoWorker(unittest.TestCase):
+    def test_solve_clock_excludes_preparation_and_stops_before_checks(self):
+        with tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
+            root = Path(temporary)
+            run = root / '.local/runs/demo-test'
+            job = root / '.local/demo/jobs/demo-test'
+            atomic(root / '.local/demo/current.json', {'job_id': job.name})
+            cfg = {'model': 'gpt-test', 'platform_version': 'test', 'timeout_seconds': 7200}
+            for name, value in [('config', cfg), ('prerequisites', None), ('alive', True),
+                                ('publication', {'results': []}), ('harness_options', [])]:
+                stack.enter_context(patch('tools.demo_runner.' + name, return_value=value))
+            clock = stack.enter_context(patch('tools.demo_runner.time.time'))
+            controller = Controller(root)
+            raw = run / 'raw/stdout.jsonl'
+            raw.parent.mkdir(parents=True)
+            raw.touch()
+            start = getattr(raw.stat(), 'st_birthtime', raw.parent.stat().st_mtime)
+
+            def snapshot(phase, elapsed, mode='run'):
+                clock.return_value = start + elapsed
+                atomic(job / 'status.json', {'phase': phase, 'started_unix': start - 15,
+                                            'mode': mode, 'run_id': run.name})
+                return controller.snapshot()['job']
+
+            self.assertIsNone(snapshot('queued', 0)['solve_seconds'])
+            self.assertEqual(snapshot('preparing', 3)['phase'], 'solving')
+            self.assertEqual(snapshot('preparing', 3)['solve_seconds'], 3)
+            raw.write_text('output')
+            self.assertEqual(snapshot('preparing', 20)['solve_seconds'], 20)
+            self.assertIsNone(snapshot('grading', 50)['solve_seconds'])
+            atomic(run / 'process.json', {'elapsed_ms': 2065902})
+            self.assertEqual(snapshot('preparing', 2070)['solve_seconds'], 2066)
+            atomic(run / 'result.json', {'time': {'prepare_ms': 15000, 'solve_ms': 2065902}})
+            for i, phase in enumerate(('checking_gates', 'grading', 'publishing', 'finished', 'failed')):
+                state = snapshot(phase, 2100 + 100 * i)
+                self.assertEqual(state['solve_seconds'], 2066)
+            regrade = snapshot('preparing', 3000, 'regrade')
+            self.assertEqual(regrade['phase'], 'preparing')
+            self.assertNotIn('solve_seconds', regrade)
+
     def test_public_snapshot_does_not_include_local_gate_paths(self):
         from tools.demo_runner import atomic
         with tempfile.TemporaryDirectory() as temporary:
