@@ -1,0 +1,106 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<UseForFoldersAndItems>Items</UseForFoldersAndItems>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+		<Event name="BeforeWriteAtServer">ПередЗаписьюНаСервере</Event>
+	</Events>
+	<ChildItems>
+		<InputField name="Код" id="1">
+			<DataPath>Объект.Code</DataPath>
+			<ContextMenu name="КодКонтекстноеМеню" id="2"/>
+			<ExtendedTooltip name="КодПодсказка" id="3"/>
+		</InputField>
+		<InputField name="Наименование" id="4">
+			<DataPath>Объект.Description</DataPath>
+			<ContextMenu name="НаименованиеКонтекстноеМеню" id="5"/>
+			<ExtendedTooltip name="НаименованиеПодсказка" id="6"/>
+		</InputField>
+		<InputField name="Менеджер" id="7">
+			<DataPath>Объект.Менеджер</DataPath>
+			<ContextMenu name="МенеджерКонтекстноеМеню" id="8"/>
+			<ExtendedTooltip name="МенеджерПодсказка" id="9"/>
+			<Events>
+				<Event name="OnChange">МенеджерПриИзменении</Event>
+			</Events>
+		</InputField>
+		<UsualGroup name="ДополнительныеПоля" id="10">
+			<Group>Vertical</Group>
+			<ShowTitle>false</ShowTitle>
+			<ExtendedTooltip name="ДополнительныеПоляПодсказка" id="11"/>
+		</UsualGroup>
+		<Table name="ХранимыеСведения" id="12">
+			<Representation>List</Representation>
+			<Visible>false</Visible>
+			<DataPath>Объект.ДополнительныеСведения</DataPath>
+			<RowFilter xsi:nil="true"/>
+			<ContextMenu name="ХранимыеСведенияКонтекстноеМеню" id="13"/>
+			<AutoCommandBar name="ХранимыеСведенияКоманднаяПанель" id="14"/>
+			<ExtendedTooltip name="ХранимыеСведенияПодсказка" id="15"/>
+			<SearchStringAddition name="ХранимыеСведенияСтрокаПоиска" id="22">
+				<AdditionSource>
+					<Item>ХранимыеСведения</Item>
+					<Type>SearchStringRepresentation</Type>
+				</AdditionSource>
+				<ContextMenu name="ХранимыеСведенияСтрокаПоискаКонтекстноеМеню" id="23"/>
+				<ExtendedTooltip name="ХранимыеСведенияСтрокаПоискаРасширеннаяПодсказка" id="24"/>
+			</SearchStringAddition>
+			<ViewStatusAddition name="ХранимыеСведенияСостояниеПросмотра" id="25">
+				<AdditionSource>
+					<Item>ХранимыеСведения</Item>
+					<Type>ViewStatusRepresentation</Type>
+				</AdditionSource>
+				<ContextMenu name="ХранимыеСведенияСостояниеПросмотраКонтекстноеМеню" id="26"/>
+				<ExtendedTooltip name="ХранимыеСведенияСостояниеПросмотраРасширеннаяПодсказка" id="27"/>
+			</ViewStatusAddition>
+			<SearchControlAddition name="ХранимыеСведенияУправлениеПоиском" id="28">
+				<AdditionSource>
+					<Item>ХранимыеСведения</Item>
+					<Type>SearchControl</Type>
+				</AdditionSource>
+				<ContextMenu name="ХранимыеСведенияУправлениеПоискомКонтекстноеМеню" id="29"/>
+				<ExtendedTooltip name="ХранимыеСведенияУправлениеПоискомРасширеннаяПодсказка" id="30"/>
+			</SearchControlAddition>
+			<ChildItems>
+				<InputField name="ХранимыеСведенияВидСведения" id="16">
+					<DataPath>Объект.ДополнительныеСведения.ВидСведения</DataPath>
+					<Visible>false</Visible>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Вид сведения</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ХранимыеСведенияВидСведенияКонтекстноеМеню" id="17"/>
+					<ExtendedTooltip name="ХранимыеСведенияВидСведенияПодсказка" id="18"/>
+				</InputField>
+				<InputField name="ХранимыеСведенияЗначение" id="19">
+					<DataPath>Объект.ДополнительныеСведения.Значение</DataPath>
+					<Visible>false</Visible>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Значение</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ХранимыеСведенияЗначениеКонтекстноеМеню" id="20"/>
+					<ExtendedTooltip name="ХранимыеСведенияЗначениеПодсказка" id="21"/>
+				</InputField>
+			</ChildItems>
+		</Table>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Объект" id="1">
+			<Type>
+				<v8:Type>cfg:CatalogObject.Контрагенты</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+			<UseAlways>
+				<Field>Объект.ДополнительныеСведения</Field>
+				<Field>Объект.ДополнительныеСведения.ВидСведения</Field>
+				<Field>Объект.ДополнительныеСведения.Значение</Field>
+			</UseAlways>
+		</Attribute>
+	</Attributes>
+</Form>
