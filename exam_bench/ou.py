@@ -270,12 +270,16 @@ def register_write(ref, period, values):
 
 
 def specification_write(ref, period, values):
-    """Append a specification without constraining a handler's period normalization."""
+    """Replace one undated key, but append dated rows so handlers can normalize the period."""
     name = ref.split('.', 1)[1]
-    s = f'Набор = РегистрыСведений.{name}.СоздатьНаборЗаписей(); СтрЗаписи = Набор.Добавить();\n'
-    s += f'Если Метаданные.РегистрыСведений.{name}.ПериодичностьРегистраСведений <> Метаданные.СвойстваОбъектов.ПериодичностьРегистраСведений.Непериодический Тогда СтрЗаписи.Период = {period}; КонецЕсли;\n'
-    s += ''.join(f'СтрЗаписи.{k} = {v}; ' for k, v in values) + 'Набор.Записать(Ложь);\n'
-    return s
+    fields = ''.join(f'СтрЗаписи.{k} = {v}; ' for k, v in values)
+    return (f'Если Метаданные.РегистрыСведений.{name}.ПериодичностьРегистраСведений = Метаданные.СвойстваОбъектов.ПериодичностьРегистраСведений.Непериодический Тогда\n'
+            f' СтрЗаписи = РегистрыСведений.{name}.СоздатьМенеджерЗаписи();\n'
+            f' {fields}СтрЗаписи.Записать(Истина);\n'
+            'Иначе\n'
+            f' Набор = РегистрыСведений.{name}.СоздатьНаборЗаписей(); СтрЗаписи = Набор.Добавить();\n'
+            f' СтрЗаписи.Период = {period}; {fields}Набор.Записать(Ложь);\n'
+            'КонецЕсли;\n')
 
 
 def document_code(var, ref, when, header, rows_by_table, sets):
