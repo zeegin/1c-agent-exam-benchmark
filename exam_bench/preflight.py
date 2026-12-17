@@ -1,7 +1,7 @@
 import json
 import subprocess
 from pathlib import Path
-from .common import digest,tree_manifest,grading_fingerprint
+from .common import digest,tree_manifest
 from .harness import profile_path,verify_package,is_unica,mcp_call_succeeded
 from .materials import verify_delivery_plan
 
@@ -40,7 +40,7 @@ def validate_plan(plan):
     return True
 
 
-def verify_plan_client(plan, client, calibration=None):
+def verify_plan_client(plan, client):
     from tools.readiness import client_issue, model_warning
     agent = plan.get('client', 'codex')
     issue = client_issue(agent, client, plan['model'], plan.get('reasoning_effort', 'medium'))
@@ -50,30 +50,30 @@ def verify_plan_client(plan, client, calibration=None):
         verify_model_probe(plan)
     elif plan['harness'] != 'none':
         raise ValueError('Harness requires an accepted native probe')
-    elif agent == 'codex' and plan['model'] not in (calibration or {}).get('models_probed', []):
+    elif agent == 'codex':
         raise ValueError('Selected model has no accepted live probe')
     return model_warning(agent, plan['model'])
 
 
-def main_gates(plan,task,client,starter,passport,calibration):
+def main_gates(plan,task,client,starter,passport):
+    from .grader import PROFILE
     validate_plan(plan)
     from .runtime import require_execution_mode, machine_identity
     mode=require_execution_mode()
-    pp=json.loads(Path(passport).read_text(encoding='utf-8'));cc=json.loads(Path(calibration).read_text(encoding='utf-8'))
+    pp=json.loads(Path(passport).read_text(encoding='utf-8'))
     if mode=='macos':
         cap=json.loads((Path(passport).parent/'solver-platform-bootstrap-capability-04.json').read_text(encoding='utf-8'))
         if cap['status']!='completed' or not cap['cache_mapping_unchanged']:raise ValueError('Solver cannot operate 1C inside its sandbox')
-    elif plan.get('machine')!=machine_identity() or pp.get('machine')!=machine_identity() or cc.get('machine')!=machine_identity():
-        raise ValueError('Plan, environment and calibration must be created for this machine and isolation mode')
-    if plan['grader_sha256']!=cc['grader_sha256']:raise ValueError('Grader hash differs from the pinned plan')
+    elif plan.get('machine')!=machine_identity() or pp.get('machine')!=machine_identity():
+        raise ValueError('Plan and environment must be created for this machine and isolation mode')
+    if plan['grader_sha256']!=digest(Path(__file__).with_name('grader.py')):raise ValueError('Grader hash differs from the pinned plan')
     if not pp.get('runtime_probe_verified') or not pp.get('reset_verified'):raise ValueError('FR-01 environment has not passed runtime/reset')
     if tree_manifest(starter)!=tree_manifest(Path(passport).parent/'src-2'):raise ValueError('Run starter differs from verified starter')
-    verify_calibration(cc)
-    verify_plan_client(plan, client, cc)
+    verify_plan_client(plan, client)
     root=Path(__file__).parents[1]
     expected={'exam_bench/'+p.name:digest(p) for p in (root/'exam_bench').glob('*.py')}
     if plan.get('implementation_files')!=expected:raise ValueError('Run implementation differs from pinned plan')
-    if plan['acceptance_profile']!=cc['profile_id']:raise ValueError('Acceptance profile differs from calibration')
+    if plan['acceptance_profile']!=PROFILE['id']:raise ValueError('Acceptance profile differs from grader')
     # Hashes committed to the plan before solve, never filled from the result later.
     if plan['statement_sha256']!=digest(Path(task)/'public'/'statement.docx'):raise ValueError('Statement hash mismatch')
     verify_delivery_plan(plan, task)
@@ -114,7 +114,7 @@ def main_gates(plan,task,client,starter,passport,calibration):
     version=subprocess.run([str(client),'--version'],capture_output=True,text=True,check=True).stdout.strip()
     expected_version='codex-cli '+plan['client_version'] if plan.get('client','codex')=='codex' else plan['client_version']+' (Claude Code)'
     if version!=expected_version:raise ValueError('Native client version mismatch')
-    return {'environment_sha256':digest(passport),'calibration_sha256':digest(calibration),'plan_valid':True,'runtime_ready':True,'partial_grader_calibrated':True,'statement_unchanged':True,'model_requested_only':True,'isolation_mode':mode,'comparison_eligible':mode!='dedicated-host'}
+    return {'environment_sha256':digest(passport),'plan_valid':True,'runtime_ready':True,'statement_unchanged':True,'model_requested_only':True,'isolation_mode':mode,'comparison_eligible':mode!='dedicated-host'}
 
 
 def claude_mcp_call_succeeded(events,tool):
@@ -134,17 +134,6 @@ def claude_mcp_call_succeeded(events,tool):
                 except (TypeError,ValueError):continue
                 if isinstance(payload,dict) and payload.get('ok') is True:return True
     return False
-
-
-def verify_calibration(calibration):
-    from .common import runtime_fingerprint
-    identity_ok = calibration.get('implementation_files') == grading_fingerprint()
-    if calibration.get('fingerprint_version') == 2:
-        identity_ok = identity_ok and calibration.get('runtime_implementation_files') == runtime_fingerprint()
-    if (calibration.get('mode', 'full') not in ('smoke', 'full') or calibration.get('accepted') is not True
-            or calibration.get('grader_sha256') != digest(Path(__file__).parent/'grader.py')
-            or not identity_ok or calibration.get('readonly_sources_verified') is not True):
-        raise ValueError('FR-05 calibration absent or stale')
 
 
 def verify_model_probe(plan):

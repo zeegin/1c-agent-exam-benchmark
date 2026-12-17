@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from exam_bench.common import digest, grading_inputs, grading_fingerprint, runtime_fingerprint
-from exam_bench.preflight import verify_calibration
 from tools.serve_result_site import watch_signature
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,26 +28,9 @@ class GradingIdentity(unittest.TestCase):
                 self.assertEqual([k for k in before if before[k] != after[k]], [key])
         self.assertNotIn('site/style.css', before)
 
-    def test_old_incomplete_receipt_is_stale_and_runtime_receipt_is_not_penalty_policy(self):
-        receipt = {'accepted': True, 'readonly_sources_verified': True, 'grader_sha256': digest(ROOT/'exam_bench/grader.py'),
-                   'implementation_files': runtime_fingerprint()}
-        with self.assertRaisesRegex(ValueError, 'stale'):
-            verify_calibration(receipt)
-        receipt.update(fingerprint_version=2, runtime_implementation_files=runtime_fingerprint())
-        with self.assertRaisesRegex(ValueError, 'stale'):
-            verify_calibration(receipt)
-        receipt['implementation_files'] = grading_fingerprint()
-        verify_calibration(receipt)
-        with self.assertRaisesRegex(ValueError, 'stale'):
-            verify_calibration(dict(receipt, mode='replay'))
-        current = receipt['implementation_files']['penalties.py']
-        receipt['implementation_files']['penalties.py'] = 'changed'
-        with self.assertRaisesRegex(ValueError, 'stale'):
-            verify_calibration(receipt)
-        receipt['implementation_files']['penalties.py'] = current
-        receipt['runtime_implementation_files']['observer.py'] = 'changed'
-        with self.assertRaisesRegex(ValueError, 'stale'):
-            verify_calibration(receipt)
+    def test_runtime_excludes_detector_fixtures(self):
+        self.assertIn('observer.py', runtime_fingerprint())
+        self.assertFalse(any('fixture' in name for name in grading_inputs()))
 
     def test_watcher_tracks_all_exported_practices_and_policy_but_not_unrelated_files(self):
         with tempfile.TemporaryDirectory() as td:

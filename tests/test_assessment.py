@@ -126,11 +126,11 @@ class ScoringControls(unittest.TestCase):
         self.assertEqual(grade_for('4.5', self.policy), 'excellent')
         self.assertEqual(grade_for('5', self.policy), 'excellent')
 
-    def test_uncalibrated_runtime_failure_adds_no_penalty(self):
+    def test_unverified_runtime_failure_adds_no_penalty(self):
         observation = {'error':'{ОбщийМодуль.УчетЗарплаты.Модуль(52)}: Поле объекта недоступно для записи (Документы)'}
         self.assertEqual(tariff_runtime_findings(observation,{},'source'),[])
 
     def test_observer_failure_is_not_candidate_failure(self):
-        calibration = {'same_fixture':True,'sole_variable_rename':True,'positive_equal':True}
+        evidence = {'same_fixture':True,'sole_variable_rename':True,'positive_equal':True}
         observation = {'error':'{ОбщийМодуль.BenchmarkObserver.Модуль(52)}: Поле объекта недоступно для записи (Документы)'}
-        self.assertEqual(tariff_runtime_findings(observation,calibration,'source'),[])
+        self.assertEqual(tariff_runtime_findings(observation,evidence,'source'),[])

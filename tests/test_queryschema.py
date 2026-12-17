@@ -88,8 +88,8 @@ class QuerySchemaPenalties(unittest.TestCase):
         for pid in ('F1C-PR09', 'F1C-GEN15'):
             self.assertEqual(result['statuses'][pid]['status'], 'not_assessed')
 
-    def test_calibration_pairs_on_recorded_schemas(self):
-        from exam_bench.calibration_query import schema_pairs
+    def test_fixture_pairs_on_recorded_schemas(self):
+        from tests.controls.fixture_query import schema_pairs
         pairs = schema_pairs(FIXTURE['schemas'])
         self.assertEqual(set(pairs), {'GEN14', 'GEN15', 'GEN22', 'GEN24', 'GEN28', 'PR09'})
         for pid, (control, mutant) in pairs.items():

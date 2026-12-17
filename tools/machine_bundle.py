@@ -5,7 +5,7 @@
              the Unica 0.12.3 runtime receipt, plus a sha256 manifest of every file.
     setup  — on the new machine (after cloning the repository): checks prerequisites, unpacks the bundle, verifies every
              harness package against its profile, then re-creates what is machine-specific: the environment passport
-             (restore, runtime probe, reset), the check that 1C runs inside the solver sandbox, and the calibration.
+             (restore, runtime probe, reset), the check that 1C runs inside the solver sandbox.
 
 Credentials, probes and runs are separate steps, described in docs/new-machine.md.
 """
@@ -176,15 +176,7 @@ def environment():
     return sandbox_platform(ENVIRONMENT) and ok
 
 
-def calibration(name):
-    from exam_bench.calibrate import calibrate
-    print('Calibration (about 50 minutes)')
-    target = ROOT / '.local/calibration' / name
-    summary = calibrate(ROOT / ENVIRONMENT / 'src-2', ROOT / STARTER_DT, PLATFORM, target)
-    return check('calibration %s accepted' % name, summary['accepted'])
-
-
-def setup(bundle, calibration_name, skip_calibration):
+def setup(bundle):
     if not prerequisites():
         raise SystemExit('Install the missing prerequisites and run setup again.')
     if bundle:
@@ -193,8 +185,6 @@ def setup(bundle, calibration_name, skip_calibration):
         raise SystemExit('Harness packages do not match the pinned profiles.')
     if not environment():
         raise SystemExit('The environment is not verified.')
-    if not skip_calibration and not calibration(calibration_name):
-        raise SystemExit('Calibration rejected.')
     print('Done. Next: credentials and probes, see docs/new-machine.md.')
 
 
@@ -205,13 +195,11 @@ def main():
     p.add_argument('--output', required=True)
     s = sub.add_parser('setup')
     s.add_argument('--bundle')
-    s.add_argument('--calibration', default='accepted-' + time.strftime('%Y%m%d'))
-    s.add_argument('--skip-calibration', action='store_true')
     args = parser.parse_args()
     if args.command == 'pack':
         pack(args.output)
     else:
-        setup(args.bundle, args.calibration, args.skip_calibration)
+        setup(args.bundle)
 
 
 if __name__ == '__main__':

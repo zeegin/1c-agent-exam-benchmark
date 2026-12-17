@@ -235,7 +235,7 @@ class Penalties(unittest.TestCase):
         self.assertEqual(result['statuses']['F1C-GEN12']['status'], 'violation')
 
     def test_query_templates_are_only_judged_after_expansion(self):
-        from exam_bench.calibration_query import dynamic_pair
+        from tests.controls.fixture_query import dynamic_pair
         path = self.src / 'CommonModules/Учет/Ext/Module.bsl'
         path.parent.mkdir(parents=True)
         for text, diagnostic in dynamic_pair():

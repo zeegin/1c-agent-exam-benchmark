@@ -25,11 +25,13 @@ class PlanTest(unittest.TestCase):
         model = self.p['model']
         with patch('tools.readiness.client_capabilities', return_value=(None, {model: {'medium'}})):
             with self.assertRaisesRegex(ValueError, 'live probe'):
-                verify_plan_client(self.p, __file__, {'models_probed': []})
-            self.assertIsNone(verify_plan_client(self.p, __file__, {'models_probed': [model]}))
+                verify_plan_client(self.p, __file__)
+            with patch('exam_bench.preflight.verify_model_probe') as probe:
+                self.assertIsNone(verify_plan_client(dict(self.p, model_probe_ref='probe'), __file__))
+                probe.assert_called_once()
         with patch('tools.readiness.client_capabilities', return_value=(None, {})):
             with self.assertRaisesRegex(ValueError, 'Обновите'):
-                verify_plan_client(self.p, __file__, {'models_probed': [model]})
+                verify_plan_client(self.p, __file__)
 
     def test_claude_without_catalogue_does_not_need_a_model_call(self):
         from unittest.mock import patch
@@ -57,12 +59,10 @@ class PlanTest(unittest.TestCase):
         from tools import create_run_plan as create, readiness
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'plan.json'
-            receipt = Path(td) / 'receipt.json'
-            receipt.write_text('{"profile_id":"test", "models_probed":[]}')
             model = readiness.agents()['claude']['default_model']
             argv = ['create_run_plan', '--client', __file__, '--model', model, '--reasoning', 'medium',
                     '--series', 'fast', '--channel', 'subscription', '--run-id', 'test-claude',
-                    '--calibration', str(receipt), '--starter-dt', __file__, '--output', str(out)]
+                    '--starter-dt', __file__, '--output', str(out)]
             def metadata(cmd, **kwargs):
                 self.assertEqual(cmd[0], __file__)
                 value = {'--version': '2.1.290 (Claude Code)', '--help': ' '.join(readiness.REQUIRED_FLAGS['claude'])}
@@ -72,7 +72,7 @@ class PlanTest(unittest.TestCase):
             self.addCleanup(readiness.client_capabilities.cache_clear)
             with (patch.object(sys, 'argv', argv), patch.object(sys, 'stderr', new_callable=StringIO) as stderr,
                   patch.object(sys, 'stdout', new_callable=StringIO), patch.object(create, 'require_execution_mode'),
-                  patch.object(create, 'verify_calibration'), patch.object(create, 'machine_identity', return_value={}),
+                  patch.object(create, 'machine_identity', return_value={}),
                   patch.object(create.subprocess, 'run', side_effect=metadata)):
                 create.main()
             plan = json.loads(out.read_text(encoding='utf-8'))
@@ -80,15 +80,6 @@ class PlanTest(unittest.TestCase):
             self.assertIn('не подтверждена', stderr.getvalue())
 
 class IntegrationBoundaryTest(unittest.TestCase):
-    def test_dependency_change_invalidates_calibration(self):
-        from exam_bench.preflight import verify_calibration
-        from exam_bench.common import grading_fingerprint,digest
-        from exam_bench import grader
-        c={'accepted':True,'readonly_sources_verified':True,'grader_sha256':digest(grader.__file__),'implementation_files':grading_fingerprint()}
-        verify_calibration(c)
-        c['implementation_files']['observer.py']='different'
-        with self.assertRaisesRegex(ValueError,'stale'):verify_calibration(c)
-
     def test_worker_receives_no_private_acceptance_plan(self):
         from exam_bench.codex import public_plan_values
         p={'run_id':'test','model':'gpt-5.6-sol','acceptance_profile':'private-scope',

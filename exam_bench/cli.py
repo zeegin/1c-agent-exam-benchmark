@@ -41,14 +41,11 @@ def main():
     e = sub.add_parser('prepare')
     for name in ('binary', 'starter', 'evidence'):
         e.add_argument('--'+name, required=True)
-    calibration = sub.add_parser('calibrate', help='Calibrate the grader in real 1C; does not contact models')
-    for name in ('starter-source', 'starter-dt', 'binary', 'evidence'):
-        calibration.add_argument('--'+name, required=True)
     r = sub.add_parser('start')
     for name in ('plan', 'evidence', 'starter', 'task', 'client', 'auth-seed'):
         r.add_argument('--'+name, required=True)
     r.add_argument('--probe', action='store_true')
-    for name in ('passport', 'calibration', 'starter-dt', 'tariff'):
+    for name in ('passport', 'starter-dt', 'tariff'):
         r.add_argument('--'+name)
     q = sub.add_parser('report'); q.add_argument('result'); q.add_argument('output')
     a = p.parse_args()
@@ -74,19 +71,15 @@ def main():
         prepare_environment(a.binary, a.starter, a.evidence)
         pp = verify_runtime_and_reset(a.binary, a.starter, a.evidence)
         print(json.dumps({'state': pp['state'], 'runtime': pp['runtime_probe_verified'], 'reset': pp['reset_verified']})); return
-    if a.command == 'calibrate':
-        from .calibrate import calibrate
-        summary = calibrate(a.starter_source, a.starter_dt, a.binary, a.evidence)
-        print(json.dumps({'accepted': summary['accepted'], 'evidence': a.evidence})); return
     plan = json.loads(Path(a.plan).read_text(encoding='utf-8'))
     start = checked_start(plan, a.client)
     checks = None
     if not a.probe:
         from .preflight import main_gates
         from .common import digest
-        if not all((a.passport, a.calibration, a.starter_dt)):
-            raise SystemExit('Main attempt requires passport, calibration and starter-dt')
-        checks = main_gates(plan, a.task, a.client, a.starter, a.passport, a.calibration)
+        if not all((a.passport, a.starter_dt)):
+            raise SystemExit('Main attempt requires passport and starter-dt')
+        checks = main_gates(plan, a.task, a.client, a.starter, a.passport)
         if plan.get('starter_dt_sha256') != digest(a.starter_dt):
             raise ValueError('Starter DT differs from pinned plan')
     result = start(plan, a.evidence, a.starter, a.task, a.client, a.auth_seed,

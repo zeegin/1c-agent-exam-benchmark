@@ -61,7 +61,7 @@ class Scope(unittest.TestCase):
             grade = {'source_manifest': {'original.xml': 'original'}, 'rules': [], 'errors': {}}
             prior = local / 'old.json'; prior.write_text(json.dumps(old))
             observations = local / 'grade.json'; observations.write_text(json.dumps(grade))
-            with patch('tools.demo_runner.prerequisites', return_value=({}, {'periodicity_calibration': {'passed': True}})), \
+            with patch('tools.demo_runner.prerequisites', return_value={}), \
                  patch('tools.reassess_ou_periodicity.validate_bundle'), \
                  patch('tools.reassess_ou_periodicity.tree_manifest', return_value={'changed.xml': 'different'}), \
                  patch('tools.reassess_ou_periodicity.historical_modules') as history:

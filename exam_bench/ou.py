@@ -519,7 +519,10 @@ def compare(observations, binding, static=None):
 
     sale_rows_static = '.' in binding['ou']['fields']['sale']['department']
     af = binding['ou'].get('fields', {}).get('assembly', {})
-    two_tables = bool(af) and af['block'].split('.')[0] != af['extra_item'].split('.')[0]
+    def two_tables():
+        if not all('.' in af.get(key, '') for key in ('block', 'extra_item')):
+            raise ValueError('Assembly table binding is incomplete')
+        return af['block'].split('.')[0] != af['extra_item'].split('.')[0]
 
     def consumed(case, dept, item, prop=''):
         o = observations[case]
@@ -565,7 +568,7 @@ def compare(observations, binding, static=None):
                 return True
         return False
 
-    def declared_characteristics():
+    def declared_characteristics(*, check_assignment=False):
         o = binding['ou']['objects']
         if not ('characteristics' in o and 'property_values' in o):
             raise ValueError('ou.objects.characteristics and ou.objects.property_values are not declared')
@@ -575,7 +578,13 @@ def compare(observations, binding, static=None):
             raise ValueError('characteristic values could not be written: ' + str(errors)[:150])
         rows = report['snapshots']['props']
         actual = sorted((r['property'], r['value']) for r in rows if r['characteristic'] == 'BENCH_Производитель')
-        if actual != [('BENCH_P1', 'Alpha'), ('BENCH_P2', 'Beta')]:
+        expected = [('BENCH_P1', 'Alpha'), ('BENCH_P2', 'Beta')]
+        # Both values survived the round trip, but each belongs to the other property.
+        # Missing or truncated data cannot distinguish a bad fixture from a bad solution.
+        if check_assignment and actual == [('BENCH_P1', 'Beta'), ('BENCH_P2', 'Alpha')]:
+            why.append('Значения производителя сохранены у других свойств детали: ' + str(actual))
+            return False
+        if actual != expected:
             raise ValueError('characteristic fixture values differ from the intended values')
         return True
 
@@ -620,15 +629,14 @@ def compare(observations, binding, static=None):
         'OU06': lambda: not static.get('disassembly_objects'),
         'OU07': lambda: spec(observations['ou_assembly']['snapshots']['spec']) == [('BENCH_A', 'BENCH_P1', d(2)), ('BENCH_B', 'BENCH_Q1', d(1))],
         'OU08': lambda: frequency_period('specification', 'Day', lambda: spec(observations['ou_history']['snapshots']['spec_jan']) == [('BENCH_A', 'BENCH_P1', d(1))] and spec(observations['ou_history']['snapshots']['spec_feb']) == [('BENCH_A', 'BENCH_P1', d(2))]),
-        'OU09': lambda: two_tables and asm_ok('ou_assembly'),
+        'OU09': lambda: asm_ok('ou_assembly') and two_tables(),
         'OU10': lambda: asm_ok('ou_assembly') and bal(observations['ou_assembly']['snapshots']['after'], 'D', 'K')[0] == 2
                         and bal(observations['ou_assembly']['snapshots']['after'], 'Z', 'A', 'P1') == (10, 900) and consumed('ou_assembly', 'D', 'A', 'P1') == (0, 0),
         'OU11': lambda: asm_ok('ou_assembly') and consumed('ou_assembly', 'S', 'A', 'P1')[0] == 5 and consumed('ou_assembly', 'S', 'B', 'Q1')[0] == 2
                         and asm_ok('ou_assembly_split') and consumed('ou_assembly_split', 'S', 'A', 'P1')[0] == 6,
         'OU12': lambda: history_asm('a0', 'a1', 1) and history_asm('a1', 'a2', 2),
         'OU13': lambda: asm_ok('ou_assembly') and consumed('ou_assembly', 'S', 'A', 'P1') == (5, 50) and consumed('ou_assembly', 'S', 'B', 'Q1') == (2, 60),
-        'OU04': lambda: declared_characteristics() and sorted((r['property'], r['value']) for r in observations['ou_report']['snapshots']['props']
-                                                              if r['characteristic'] == 'BENCH_Производитель') == [('BENCH_P1', 'Alpha'), ('BENCH_P2', 'Beta')],
+        'OU04': lambda: declared_characteristics(check_assignment=True),
         'OU19': lambda: statement_x(),
         'OU20': lambda: declared_characteristics() and report_row('statement', 'A', {'receipt': 100, 'closing': 100}, 'Alpha')
                         and report_row('statement', 'A', {'receipt': 120, 'closing': 120}, 'Beta'),

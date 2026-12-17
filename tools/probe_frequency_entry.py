@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
-from exam_bench import calibration_frequency_entries as template
+from tests.controls import fixture_frequency_entries as template
 from exam_bench.common import tree_manifest, write_json
 from exam_bench.observer import inject
 from exam_bench.ou import IDENT, manager, literal

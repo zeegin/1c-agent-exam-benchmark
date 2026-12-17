@@ -20,8 +20,7 @@ from tools.community_results import ROOT, check_id, read, validate_bundle
 from tools import owner_verification
 
 # Scenario/observer code and all other policy inputs must remain identical.
-ALLOWED_CHANGES = {'queries.py', 'penalties.py', 'common.py', 'calibrate.py', 'calibration_query.py',
-                   'smoke_check.py', 'replay_calibration.py', 'rules/1c-specialist-platform/rules.json'}
+ALLOWED_CHANGES = {'queries.py', 'penalties.py', 'common.py', 'rules/1c-specialist-platform/rules.json'}
 
 
 def check_input_changes(old, current):
@@ -82,9 +81,7 @@ def reassess(result_id, prior_path, revision, output, *, root=ROOT, server_name=
              verification=None, publish=False, allow_incomplete=False, historical=None):
     from tools.demo_runner import prerequisites
     from tools.supplemental_acceptance import normalize
-    cfg, calibration = prerequisites(root, fresh=False)
-    if not calibration.get('query_parameter_calibration', {}).get('passed'):
-        raise ValueError('The new table-parameter calibration has not passed')
+    cfg = prerequisites(root, fresh=False)
     folder = root / 'community/results' / check_id(result_id)
     validate_bundle(folder)
     prior_path = Path(prior_path).resolve()
@@ -134,15 +131,14 @@ def reassess(result_id, prior_path, revision, output, *, root=ROOT, server_name=
     record = {'schema_version': 1, 'submission_id': result_id, 'created_at': verification['completed_at'],
               'original_manifest_sha256': previous['original_manifest_sha256'], 'gates': previous['gates'],
               'machine': previous['machine'], 'grading_fingerprint': current,
-              'calibration_sha256': digest(root / cfg['calibration']), 'may_grade': previous['may_grade'],
+              'may_grade': previous['may_grade'],
               'rules': grade['rules'], 'errors': grade['errors'], 'assessment': new_assessment,
               'owner_verification': verification,
               'reassessment': {'method': 'saved_platform_observations', 'previous_revision': revision,
                   'previous_evaluation_sha256': digest(prior_path), 'previous_grade_sha256': digest(grade_path),
-                  'previous_calibration_sha256': previous['calibration_sha256'],
                   'previous_platform_version': previous['machine']['platform_version'],
                   'query_observer_sha256': hashlib.sha256(queries.code(folder / 'src').encode('utf-8')).hexdigest(),
-                  'calibration_sha256': digest(root / cfg['calibration']), 'changed_inputs': changed,
+                  'changed_inputs': changed,
                   'observation_errors': sorted(grade['errors']), 'verified_scope': scope}}
     if tree_manifest(folder / 'src') != grade['source_manifest'] or grading_fingerprint() != current:
         raise ValueError('Source or grader changed during reassessment')

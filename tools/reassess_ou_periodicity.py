@@ -1,7 +1,6 @@
 """Reassess OU03/OU08 from the same frozen XML and prior 1C observations.
 
-This narrowly scoped replay requires the newly accepted native periodicity
-calibration and an exactly matching historical grader revision. It never runs
+This narrowly scoped replay requires an exactly matching historical grader revision. It never runs
 the model or 1C; it refuses unrelated changes and does not replace old receipts.
 """
 import argparse
@@ -22,8 +21,7 @@ from tools import owner_verification
 from tools.reassess_community import git_file, historical_modules
 
 TARGETS = {'OU03', 'OU08'}
-ALLOWED_INPUTS = {'ou.py', 'calibrate.py', 'calibration_ou.py', 'calibration_periodicity.py', 'common.py',
-                  'smoke_check.py', 'replay_calibration.py', 'tasks/1c-platform-official-sample/checks.json'}
+ALLOWED_INPUTS = {'ou.py', 'common.py', 'tasks/1c-platform-official-sample/checks.json'}
 
 
 def semantic_symbols(source):
@@ -111,9 +109,7 @@ def reassess(result_id, prior_path, grade_path, revision, output, *, root=ROOT, 
              verification=None, publish=False, allow_incomplete=False):
     from tools.demo_runner import prerequisites
     from tools.supplemental_acceptance import normalize
-    cfg, calibration = prerequisites(root, fresh=False)
-    if calibration.get('periodicity_calibration', {}).get('passed') is not True:
-        raise ValueError('The native periodicity calibration has not passed')
+    cfg = prerequisites(root, fresh=False)
     folder = root / 'community/results' / check_id(result_id)
     validate_bundle(folder)
     local = (root / '.local').resolve()
@@ -164,12 +160,12 @@ def reassess(result_id, prior_path, grade_path, revision, output, *, root=ROOT, 
         raise ValueError('Use a new output directory under .local')
     record = {'schema_version': 1, 'submission_id': result_id, 'created_at': verification['completed_at'],
               'original_manifest_sha256': previous['original_manifest_sha256'], 'gates': previous['gates'],
-              'machine': previous['machine'], 'grading_fingerprint': current, 'calibration_sha256': digest(root / cfg['calibration']),
+              'machine': previous['machine'], 'grading_fingerprint': current,
               'may_grade': previous['may_grade'], 'rules': new_rules, 'errors': grade['errors'], 'assessment': new_assessment,
               'owner_verification': verification,
               'reassessment': {'method': 'saved_platform_observations', 'reason': 'OU periodicity metadata',
                   'previous_revision': revision, 'previous_evaluation_sha256': prior_digest,
-                  'previous_grade_sha256': grade_digest, 'previous_calibration_sha256': previous['calibration_sha256'],
+                  'previous_grade_sha256': grade_digest,
                   'changed_inputs': changed, 'changed_rules': changed_rules, 'verified_scope': scope,
                   'observation_errors': sorted(grade['errors'])}}
     if (tree_manifest(folder / 'src') != grade['source_manifest'] or grading_fingerprint() != current

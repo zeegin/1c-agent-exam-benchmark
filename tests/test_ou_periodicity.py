@@ -81,9 +81,9 @@ class OperationalPeriodicity(unittest.TestCase):
         self.assertEqual(verdicts['OU08']['verdict'], 'fail')
         self.assertEqual(verdicts['OU03']['verdict'], 'pass')
 
-    def test_periodicity_calibration_is_part_of_runtime_fingerprint(self):
+    def test_periodicity_detector_is_part_of_runtime_fingerprint(self):
         from exam_bench.common import runtime_fingerprint
-        self.assertIn('calibration_periodicity.py', runtime_fingerprint())
+        self.assertIn('ou.py', runtime_fingerprint())
 
     def test_frequency_scenario_reads_back_corrections_and_batch(self):
         from datetime import date
@@ -121,7 +121,7 @@ class OperationalPeriodicity(unittest.TestCase):
                 self.assertEqual(ou.register_probe('OU08', data)['verdict'], 'fail')
 
     def test_recorded_frequency_distinguishes_correction_from_new_version(self):
-        controls = json.loads(Path(__file__).with_name('frequency_calibration_8_3_27.json').read_text())['observations']
+        controls = json.loads(Path(__file__).with_name('frequency_fixture_8_3_27.json').read_text())['observations']
         for key, expected in [('guarded', 'pass'), ('year_native', 'pass'), ('unguarded', 'fail')]:
             data = observations()
             data['ou_history']['frequency'] = controls[key]
@@ -133,7 +133,7 @@ class OperationalPeriodicity(unittest.TestCase):
                     self.assertEqual(results[rule]['verdict'], 'pass')
 
     def test_frequency_requires_confirmed_write_and_readback(self):
-        sample = json.loads(Path(__file__).with_name('frequency_calibration_8_3_27.json').read_text())['observations']['guarded']
+        sample = json.loads(Path(__file__).with_name('frequency_fixture_8_3_27.json').read_text())['observations']['guarded']
         for key, value, rule in [('p_correction', 'timeout', 'OU03'), ('s_same_week', 'timeout', 'OU08'),
                                  ('spec_records', sample['spec_records'][:-1], 'OU08'),
                                  ('policy_records', [], 'OU03'), ('s_mixed_batch', 'ok', 'OU08')]:

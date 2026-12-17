@@ -178,13 +178,13 @@ def score_bound(findings, catalogue, policy, whole_catalogue_checked=False):
             'whole_catalogue_checked': whole_catalogue_checked}
 
 
-def tariff_runtime_findings(observation, calibration, relative_file):
-    """One calibrated candidate-code fault, with its functional consequence.
+def tariff_runtime_findings(observation, evidence, relative_file):
+    """One verified candidate-code fault, with its functional consequence.
 
     Other observer errors are inconclusive. Control must have identical inputs,
     independently expected tariff rows and the one-variable rename as sole edit.
     """
-    if not calibration.get('same_fixture') or not calibration.get('sole_variable_rename') or not calibration.get('positive_equal'):
+    if not evidence.get('same_fixture') or not evidence.get('sole_variable_rename') or not evidence.get('positive_equal'):
         return []
     error = observation.get('error', '')
     match = re.search(r'\{ОбщийМодуль\.УчетЗарплаты\.Модуль\((\d+)\)\}: Поле объекта недоступно для записи \(Документы\)', error)

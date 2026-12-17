@@ -1,4 +1,4 @@
-"""Persistent local conference demo: isolated Codex attempt, then calibrated acceptance.
+"""Persistent local conference demo: isolated Codex attempt, then grading.
 
 No HTTP-supplied paths, commands, credentials or model names reach this worker.
 Only allowlisted public result fields are returned to the browser.
@@ -8,7 +8,6 @@ import collections
 import json
 import os
 import secrets
-import shutil
 import subprocess
 import sys
 import threading
@@ -50,16 +49,12 @@ def local_path(root, value):
 
 def prerequisites(root=ROOT, fresh=True):
     from exam_bench.common import digest, tree_manifest
-    from tools.stand_calibration import active, resolve
     from exam_bench.runtime import machine_identity, require_execution_mode
     cfg = config(root)
     os.environ['EXAM_BENCH_CONFIG'] = str(local_path(root, cfg['machine_config']))
     require_execution_mode()
-    if active(root):
-        raise ValueError('Идёт полная калибровка грейдера.')
-    cfg, calibration = resolve(root, cfg, machine_identity())
-    if calibration['machine'] != machine_identity():
-        raise ValueError('Calibration does not match this machine')
+    if cfg['platform_version'] != machine_identity()['platform_version']:
+        raise ValueError('Starter export belongs to another platform version')
     if not Path(machine_identity()['platform_binary']).is_file():
         raise ValueError('1C platform is missing')
     starter = local_path(root, cfg['starter_source'])
@@ -69,7 +64,7 @@ def prerequisites(root=ROOT, fresh=True):
         raise ValueError('Verified starter source changed')
     if digest(local_path(root, cfg['starter_dt'])) != cfg['starter_dt_sha256']:
         raise ValueError('Starter DT changed')
-    return cfg, calibration
+    return cfg
 
 
 def public_evaluation(root, path):
@@ -96,7 +91,7 @@ def public_evaluation(root, path):
                          'reason': reasons.get(x['defect_id'].removeprefix('requirement.'), x['reason'])} for x in score['charges']],
             'score_upper_bound': score['score_upper_bound'], 'score': score['score'], 'grade': score['grade'],
             'deductions': score['deductions'], 'not_assessed': sum(x['status'] == 'not_assessed' for x in r['assessment']['statuses'].values()),
-            'grade_ms': r.get('grade_ms'), 'calibration_mode': r.get('calibration_mode'),
+            'grade_ms': r.get('grade_ms'),
             'demo_sections': r['gates'].get('demo_data', {}).get('sections', {}),
             'gates': {key: value.get('status', 'passed' if value.get('passed') else 'failed') for key, value in r['gates'].items()},
             'infrastructure_errors': bool(r['errors']), 'comparison_eligible': False,
@@ -338,8 +333,6 @@ class Controller:
         except Exception as problem:
             messages = {'Codex CLI is missing': 'Codex CLI не найден. Проверьте путь после обновления приложения.',
                         'Codex login is missing': 'Нет входа в Codex. Выполните codex login.',
-                        'FR-05 calibration absent or stale': 'Грейдер не проверен или обновился. Пройдите «Проверку грейдера» на странице «Запуск».',
-                        'Calibration does not match this machine': 'Грейдер проверялся для другой платформы или машины. Проверьте его заново.',
                         '1C platform is missing': 'Не найдена установленная платформа 1С. Проверьте путь в настройках.',
                         'Verified starter source is missing': 'Нет подготовленной каркасной конфигурации. Подготовьте стенд на странице участия.',
                         'Verified starter source changed': 'Контрольные суммы каркасной конфигурации изменились.',
@@ -372,7 +365,7 @@ class Controller:
                 model = model or agents()[agent[0]]['default_model']
                 if not model_allowed(agent[0], model):
                     raise ValueError('Эта модель не предлагается для выбранного агента')
-            cfg, _ = prerequisites(self.root, fresh=mode == 'run')
+            cfg = prerequisites(self.root, fresh=mode == 'run')
             if mode == 'regrade':
                 harness = 'none'
             if harness not in {x['id'] for x in harness_options(self.root) if x['ready']}:
@@ -451,9 +444,8 @@ def work(job_id, root=ROOT):
 
     try:
         phase('preparing')
-        cfg, calibration = prerequisites(root, fresh=state['mode'] == 'run')
-        calibration_path = local_path(root, cfg['calibration'])
-        calibration_hash = digest(calibration_path)
+        from exam_bench.grader import grade, PROFILE
+        cfg = prerequisites(root, fresh=state['mode'] == 'run')
         fingerprint = grading_fingerprint()
         dt = local_path(root, cfg['starter_dt'])
         task = root / 'tasks/1c-platform-official-sample'
@@ -480,13 +472,13 @@ def work(job_id, root=ROOT):
                 'client_version': version, 'model': model,
                 'reasoning_effort': 'medium', 'billing_channel': 'subscription', 'harness': selected_harness,
                 'solve_timeout_seconds': timeout, 'stop_grace_seconds': 3,
-                'deadline_disclosed': True, 'purpose': 'local_conference_demo', 'acceptance_profile': calibration['profile_id'],
+                'deadline_disclosed': True, 'purpose': 'local_conference_demo', 'acceptance_profile': PROFILE['id'],
                 'delegation': 'native_disabled', 'network_profile': 'open-book_shell', 'machine': machine_identity(),
                 'execution_policy_id': read(policy)['policy_id'], 'execution_policy_sha256': digest(policy),
                 'statement_sha256': digest(task / 'public/statement.docx'), 'starter_dt_sha256': digest(dt),
                 'profile_sha256': digest(profile_path(selected_harness)), 'public_inputs': tree_manifest(task / 'public'),
                 'implementation_files': {'exam_bench/' + p.name: digest(p) for p in (root / 'exam_bench').glob('*.py')},
-                'calibration_sha256': calibration_hash, **delivery_metadata(task)}
+                **delivery_metadata(task)}
             series = next((name for name, item in read(policy).get('series', {}).items()
                            if item['solve_timeout_seconds'] == timeout), None)
             if series:
@@ -508,7 +500,6 @@ def work(job_id, root=ROOT):
             raise ValueError('Frozen artifacts changed before acceptance')
         from exam_bench.submission import strip_extras, canonical_ledger, check_bindings
         from exam_bench.gates import check_all, starter_for
-        from exam_bench.grader import grade, PROFILE
         from exam_bench.penalties import assess
         binding_file = job / 'binding-adapter.json' if state.get('binding_adapter') else art / 'binding.json'
         binding, _ = strip_extras(read(binding_file))
@@ -539,17 +530,13 @@ def work(job_id, root=ROOT):
         g = grade(art / 'src', binding, dt, platform_binary(), job / 'grade')
         assessment = assess(g['rules'], art / 'src', binding, read(task / 'checks.json')['requirements'], starter_for(dt),
                             read(task / 'private/official-assessment-mapping.json'), read(task / 'private/owner-scoring-policy.json'), gates, g['observations'])
-        if fingerprint != grading_fingerprint() or calibration_hash != digest(calibration_path):
-            raise ValueError('Grader or calibration changed during attempt')
+        if fingerprint != grading_fingerprint():
+            raise ValueError('Grader changed during attempt')
         if tree_manifest(art) != manifest:
             raise ValueError('Frozen artifacts changed during acceptance')
         grade_ms = round((time.monotonic() - grade_start) * 1000)
-        snapshot = job / 'calibration.json'
-        shutil.copyfile(calibration_path, snapshot)
-        if digest(snapshot) != calibration_hash:
-            raise ValueError('Calibration changed during snapshot')
         record = {'schema_version': 1, 'run_id': state['run_id'], 'evaluation_id': job_id, 'created_at': utc(),
-                  'grading_fingerprint': fingerprint, 'grade_ms': grade_ms, 'calibration_ref': str(snapshot.relative_to(root)), 'calibration_mode': calibration.get('mode', 'full'), 'calibration_sha256': calibration_hash,
+                  'grading_fingerprint': fingerprint, 'grade_ms': grade_ms,
                   'artifact_manifest_sha256': digest(run / 'artifact-manifest.json'), 'profile': PROFILE['id'],
                   'gates': gates, 'status': g['status'], 'rules': g['rules'], 'errors': g['errors'], 'assessment': assessment,
                   'machine': machine_identity(), 'comparison_eligible': False}

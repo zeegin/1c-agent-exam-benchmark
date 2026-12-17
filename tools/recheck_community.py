@@ -1,4 +1,4 @@
-"""Regrade immutable community XML using the operator's calibrated local platform."""
+"""Regrade immutable community XML using the operator's local platform."""
 import argparse
 import json
 import os
@@ -20,7 +20,7 @@ def recheck(result_id, output, root=ROOT, *, owner_server=None, publish_owner=Fa
         raise ValueError('--publish-incomplete requires --publish-owner')
     if publish_owner and not owner_server:
         raise ValueError('Publishing requires --owner-server')
-    cfg, calibration = prerequisites(root, fresh=False)
+    cfg = prerequisites(root, fresh=False)
     from tools import owner_verification
     verification = owner_verification.begin(root, cfg, owner_server) if owner_server else None
     folder = root / 'community/results' / check_id(result_id)
@@ -40,7 +40,6 @@ def recheck(result_id, output, root=ROOT, *, owner_server=None, publish_owner=Fa
     check_bindings(folder / 'src', binding)
     dt = root / cfg['starter_dt']
     task = root / 'tasks/1c-platform-official-sample'
-    calibration_sha = digest(root / cfg['calibration'])
     original = digest(folder / 'manifest.json')
     fingerprint = grading_fingerprint()
     started = time.monotonic()
@@ -49,15 +48,15 @@ def recheck(result_id, output, root=ROOT, *, owner_server=None, publish_owner=Fa
     record = {'schema_version': 1, 'submission_id': result_id, 'created_at': utc(),
               'original_manifest_sha256': original, 'gates': gates,
               'machine': machine_identity(), 'grading_fingerprint': fingerprint,
-              'calibration_sha256': calibration_sha, 'calibration_mode': calibration.get('mode', 'full'), 'may_grade': allowed}
+              'may_grade': allowed}
     if allowed:
         g = grade(folder / 'src', binding, dt, platform_binary(), output / 'grade')
         record.update(rules=g['rules'], errors=g['errors'], assessment=assess(g['rules'], folder / 'src', binding,
             read(task / 'checks.json')['requirements'], starter_for(dt), read(task / 'private/official-assessment-mapping.json'),
             read(task / 'private/owner-scoring-policy.json'), gates, g['observations']))
     record['grade_ms'] = round((time.monotonic() - started) * 1000)
-    if calibration_sha != digest(root / cfg['calibration']) or fingerprint != grading_fingerprint():
-        raise ValueError('Grader or calibration changed during recheck')
+    if fingerprint != grading_fingerprint():
+        raise ValueError('Grader changed during recheck')
     if original != digest(folder / 'manifest.json'):
         raise ValueError('Original submission changed during recheck')
     validate_bundle(folder)

@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from exam_bench.common import digest,tree_manifest
-from exam_bench.preflight import validate_plan,verify_calibration,verify_plan_client
+from exam_bench.preflight import validate_plan, verify_plan_client
 from exam_bench.harness import profile_path,PROFILE_FILES
 from exam_bench.materials import delivery_metadata
 from exam_bench.runtime import machine_identity, require_execution_mode
@@ -18,7 +18,7 @@ def main():
     execution_policy_path=ROOT/'profiles/ai-exam-execution-policy.json'
     execution_policy=json.loads(execution_policy_path.read_text(encoding='utf-8'))
     p.add_argument('--series',required=True,choices=tuple(execution_policy['series']),help='exam: 5 hours as in the 1C exam; fast: 30 minutes');p.add_argument('--channel',required=True,choices=('subscription',))
-    p.add_argument('--client',required=True);p.add_argument('--calibration',required=True)
+    p.add_argument('--client',required=True)
     p.add_argument('--starter-dt',required=True);p.add_argument('--output',required=True)
     p.add_argument('--harness',default='none',choices=tuple(PROFILE_FILES));p.add_argument('--model-probe');p.add_argument('--runtime-probe')
     p.add_argument('--deadline',action='store_true',help='give the solver the absolute deadline (worker.json deadline_utc and a prompt line)')
@@ -26,7 +26,7 @@ def main():
     require_execution_mode()
     a.timeout=execution_policy['series'][a.series]['solve_timeout_seconds']
     if out.exists():raise FileExistsError(out)
-    c=json.loads(Path(a.calibration).read_text(encoding='utf-8'));verify_calibration(c)
+    from exam_bench.grader import PROFILE
     version=subprocess.run([a.client,'--version'],capture_output=True,text=True,check=True).stdout.strip()
     if version.startswith('codex-cli '):client,client_version='codex',version.removeprefix('codex-cli ')
     elif version.endswith(' (Claude Code)'):client,client_version='claude',version.removesuffix(' (Claude Code)')
@@ -36,7 +36,7 @@ def main():
           'model':a.model,'reasoning_effort':a.reasoning,'billing_channel':a.channel,'harness':a.harness,
           'solve_timeout_seconds':a.timeout,'time_series':a.series,'stop_grace_seconds':3,
           'execution_policy_id':execution_policy['policy_id'],'execution_policy_sha256':digest(execution_policy_path),
-          'purpose':'full_statement_technical_partial_attempt','acceptance_profile':c['profile_id'],
+          'purpose':'full_statement_technical_partial_attempt','acceptance_profile':PROFILE['id'],
           'statement_sha256':digest(task/'public/statement.docx'),'public_inputs':tree_manifest(task/'public'),
           **delivery_metadata(task),
           'profile_sha256':digest(profile_path(a.harness)),
@@ -46,7 +46,7 @@ def main():
     if a.deadline:plan['deadline_disclosed']=True
     if a.model_probe:
         plan['model_probe_ref']=a.model_probe
-    warning = verify_plan_client(plan, a.client, c)
+    warning = verify_plan_client(plan, a.client)
     if warning:
         print(warning, file=sys.stderr)
     if a.runtime_probe:plan['runtime_probe_ref']=a.runtime_probe

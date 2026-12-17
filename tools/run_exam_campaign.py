@@ -29,7 +29,7 @@ def execute(campaign):
             if (ROOT/'.local/runs'/entry['run_id']).exists():
                 raise FileExistsError(entry['run_id'])
             main_gates(plan, ROOT/config['task_ref'], entry.get('client', config.get('client')), ROOT/config['starter_ref'],
-                       ROOT/config['passport_ref'], ROOT/config['calibration_ref'])
+                       ROOT/config['passport_ref'])
         plans = [json.loads((ROOT/e['plan_ref']).read_text()) for e in config['runs']]
         # Time series and their limits are separate cohorts (owner decision A09): one campaign, one series.
         if len({(p.get('time_series'), p['solve_timeout_seconds']) for p in plans}) != 1:
@@ -52,7 +52,6 @@ def execute(campaign):
                     '--starter', str(ROOT/config['starter_ref']),
                     '--task', str(ROOT/config['task_ref']), '--client', entry.get('client', config.get('client')),
                     '--auth-seed', entry.get('auth_seed', config.get('auth_seed')), '--passport', str(ROOT/config['passport_ref']),
-                    '--calibration', str(ROOT/config['calibration_ref']),
                     '--starter-dt', str(ROOT/config['starter_dt_ref']),
                     '--tariff', str(ROOT/config['tariff_ref'])]
             with (campaign/(row['run_id']+'.launcher.log')).open('wb') as log:

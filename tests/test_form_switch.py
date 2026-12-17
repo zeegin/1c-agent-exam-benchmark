@@ -1,6 +1,7 @@
 import unittest
 
-from exam_bench import calibration_forms, forms
+from tests.controls import fixture_forms
+from exam_bench import forms
 
 
 class Client:
@@ -67,7 +68,7 @@ class FormSwitch(unittest.TestCase):
 
     def test_mutant_only_breaks_change_handler(self):
         for variant in ('one', 'two'):
-            good = calibration_forms.form_module(variant, None, 'V')
-            mutant = calibration_forms.form_module(variant, 'stale_manager', 'V')
+            good = fixture_forms.form_module(variant, None, 'V')
+            mutant = fixture_forms.form_module(variant, 'stale_manager', 'V')
             self.assertNotEqual(good, mutant)
             self.assertEqual(mutant, good.replace(' ПерестроитьПоля();', ''))
