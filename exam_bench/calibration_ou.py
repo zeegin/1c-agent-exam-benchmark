@@ -207,9 +207,15 @@ def _assembly(target, n, mutant, clone, save, attribute, batches, policies, prop
     E.SubElement(records, X + 'Item', {I + 'type': 'xr:MDObjectRef'}).text = 'AccumulationRegister.' + batches
     save(target / 'Documents' / (assembly + '.xml'), doc)
 
+    # Keep the mutant executable: a non-periodic register has no slice virtual table.
+    if mutant == 'spec_nonperiodic':
+        spec_source = f'РегистрСведений.{specs} КАК С ГДЕ С.Block = &Блок'
+    else:
+        slice_name = 'СрезПервых' if mutant == 'spec_first_version' else 'СрезПоследних'
+        spec_source = f'РегистрСведений.{specs}.{slice_name}(&Дата, Block = &Блок) КАК С'
     need = '' if mutant == 'spec_ignored' else f'''
  Для Каждого Б Из Blocks Цикл
-  Запрос = Новый Запрос("ВЫБРАТЬ С.Item, С.Property, С.Qty ИЗ РегистрСведений.{specs}.{'СрезПервых' if mutant == 'spec_first_version' else 'СрезПоследних'}(&Дата, Block = &Блок) КАК С");
+  Запрос = Новый Запрос("ВЫБРАТЬ С.Item, С.Property, С.Qty ИЗ {spec_source}");
   Запрос.УстановитьПараметр("Дата", Дата); Запрос.УстановитьПараметр("Блок", Б.Номенклатура);
   Для Каждого С Из Запрос.Выполнить().Выгрузить() Цикл Н = Потребность.Добавить(); Н.Item = С.Item; Н.Property = С.Property; Н.Qty = С.Qty * Б.Количество; КонецЦикла;
  КонецЦикла;'''

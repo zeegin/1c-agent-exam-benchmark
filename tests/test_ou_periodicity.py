@@ -70,6 +70,17 @@ class OperationalPeriodicity(unittest.TestCase):
         data = observations(); data['ou_history']['snapshots']['spec_feb'][0]['qty'] = 9
         self.assertEqual(self.assess(data)['OU08']['verdict'], 'fail')
 
+    def test_nonperiodic_metadata_alone_is_not_proof_of_lost_history(self):
+        self.xml('Spec', 'Nonperiodical')
+        self.assertEqual(self.assess({})['OU08']['verdict'], 'inconclusive')
+        data = observations()
+        self.assertEqual(self.assess(data)['OU08']['verdict'], 'inconclusive')
+        snapshots = data['ou_history']['snapshots']
+        snapshots['spec_jan'] = snapshots['spec_feb']
+        verdicts = self.assess(data)
+        self.assertEqual(verdicts['OU08']['verdict'], 'fail')
+        self.assertEqual(verdicts['OU03']['verdict'], 'pass')
+
     def test_periodicity_calibration_is_part_of_runtime_fingerprint(self):
         from exam_bench.common import runtime_fingerprint
         self.assertIn('calibration_periodicity.py', runtime_fingerprint())
