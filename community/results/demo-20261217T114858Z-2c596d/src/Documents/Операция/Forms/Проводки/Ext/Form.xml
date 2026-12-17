@@ -1,0 +1,175 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<AutoTime>CurrentOrLast</AutoTime>
+	<UsePostingMode>Auto</UsePostingMode>
+	<RepostOnWrite>true</RepostOnWrite>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
+	<ChildItems>
+		<InputField name="Номер" id="1">
+			<DataPath>Объект.Number</DataPath>
+			<ContextMenu name="НомерКонтекстноеМеню" id="2"/>
+			<ExtendedTooltip name="НомерПодсказка" id="3"/>
+		</InputField>
+		<InputField name="Дата" id="4">
+			<DataPath>Объект.Date</DataPath>
+			<ContextMenu name="ДатаКонтекстноеМеню" id="5"/>
+			<ExtendedTooltip name="ДатаПодсказка" id="6"/>
+		</InputField>
+		<Table name="Проводки" id="7">
+			<Representation>List</Representation>
+			<DataPath>Объект.Проводки</DataPath>
+			<RowFilter xsi:nil="true"/>
+			<ContextMenu name="ПроводкиКонтекстноеМеню" id="8"/>
+			<AutoCommandBar name="ПроводкиКоманднаяПанель" id="9"/>
+			<ExtendedTooltip name="ПроводкиПодсказка" id="10"/>
+			<SearchStringAddition name="ПроводкиСтрокаПоиска" id="41">
+				<AdditionSource>
+					<Item>Проводки</Item>
+					<Type>SearchStringRepresentation</Type>
+				</AdditionSource>
+				<ContextMenu name="ПроводкиСтрокаПоискаКонтекстноеМеню" id="42"/>
+				<ExtendedTooltip name="ПроводкиСтрокаПоискаРасширеннаяПодсказка" id="43"/>
+			</SearchStringAddition>
+			<ViewStatusAddition name="ПроводкиСостояниеПросмотра" id="44">
+				<AdditionSource>
+					<Item>Проводки</Item>
+					<Type>ViewStatusRepresentation</Type>
+				</AdditionSource>
+				<ContextMenu name="ПроводкиСостояниеПросмотраКонтекстноеМеню" id="45"/>
+				<ExtendedTooltip name="ПроводкиСостояниеПросмотраРасширеннаяПодсказка" id="46"/>
+			</ViewStatusAddition>
+			<SearchControlAddition name="ПроводкиУправлениеПоиском" id="47">
+				<AdditionSource>
+					<Item>Проводки</Item>
+					<Type>SearchControl</Type>
+				</AdditionSource>
+				<ContextMenu name="ПроводкиУправлениеПоискомКонтекстноеМеню" id="48"/>
+				<ExtendedTooltip name="ПроводкиУправлениеПоискомРасширеннаяПодсказка" id="49"/>
+			</SearchControlAddition>
+			<ChildItems>
+				<InputField name="ПроводкиLineNumber" id="11">
+					<DataPath>Объект.Проводки.LineNumber</DataPath>
+					<ReadOnly>true</ReadOnly>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>№</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиLineNumberКонтекстноеМеню" id="12"/>
+					<ExtendedTooltip name="ПроводкиLineNumberПодсказка" id="13"/>
+				</InputField>
+				<InputField name="ПроводкиСчетДт" id="14">
+					<DataPath>Объект.Проводки.СчетДт</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Счёт дт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСчетДтКонтекстноеМеню" id="15"/>
+					<ExtendedTooltip name="ПроводкиСчетДтПодсказка" id="16"/>
+				</InputField>
+				<InputField name="ПроводкиСубконтоДт1" id="17">
+					<DataPath>Объект.Проводки.СубконтоДт1</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Аналитика 1 дт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСубконтоДт1КонтекстноеМеню" id="18"/>
+					<ExtendedTooltip name="ПроводкиСубконтоДт1Подсказка" id="19"/>
+				</InputField>
+				<InputField name="ПроводкиСубконтоДт2" id="20">
+					<DataPath>Объект.Проводки.СубконтоДт2</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Аналитика 2 дт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСубконтоДт2КонтекстноеМеню" id="21"/>
+					<ExtendedTooltip name="ПроводкиСубконтоДт2Подсказка" id="22"/>
+				</InputField>
+				<InputField name="ПроводкиКоличествоДт" id="23">
+					<DataPath>Объект.Проводки.КоличествоДт</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Количество дт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиКоличествоДтКонтекстноеМеню" id="24"/>
+					<ExtendedTooltip name="ПроводкиКоличествоДтПодсказка" id="25"/>
+				</InputField>
+				<InputField name="ПроводкиСчетКт" id="26">
+					<DataPath>Объект.Проводки.СчетКт</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Счёт кт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСчетКтКонтекстноеМеню" id="27"/>
+					<ExtendedTooltip name="ПроводкиСчетКтПодсказка" id="28"/>
+				</InputField>
+				<InputField name="ПроводкиСубконтоКт1" id="29">
+					<DataPath>Объект.Проводки.СубконтоКт1</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Аналитика 1 кт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСубконтоКт1КонтекстноеМеню" id="30"/>
+					<ExtendedTooltip name="ПроводкиСубконтоКт1Подсказка" id="31"/>
+				</InputField>
+				<InputField name="ПроводкиСубконтоКт2" id="32">
+					<DataPath>Объект.Проводки.СубконтоКт2</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Аналитика 2 кт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСубконтоКт2КонтекстноеМеню" id="33"/>
+					<ExtendedTooltip name="ПроводкиСубконтоКт2Подсказка" id="34"/>
+				</InputField>
+				<InputField name="ПроводкиКоличествоКт" id="35">
+					<DataPath>Объект.Проводки.КоличествоКт</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Количество кт</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиКоличествоКтКонтекстноеМеню" id="36"/>
+					<ExtendedTooltip name="ПроводкиКоличествоКтПодсказка" id="37"/>
+				</InputField>
+				<InputField name="ПроводкиСумма" id="38">
+					<DataPath>Объект.Проводки.Сумма</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Сумма</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="ПроводкиСуммаКонтекстноеМеню" id="39"/>
+					<ExtendedTooltip name="ПроводкиСуммаПодсказка" id="40"/>
+				</InputField>
+			</ChildItems>
+		</Table>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Объект" id="1">
+			<Type>
+				<v8:Type>cfg:DocumentObject.Операция</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+		</Attribute>
+	</Attributes>
+</Form>

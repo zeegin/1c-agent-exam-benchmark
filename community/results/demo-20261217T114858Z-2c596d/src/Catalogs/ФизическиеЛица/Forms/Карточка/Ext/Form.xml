@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<UseForFoldersAndItems>Items</UseForFoldersAndItems>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
+	<ChildItems>
+		<InputField name="Код" id="1">
+			<DataPath>Объект.Code</DataPath>
+			<ContextMenu name="КодКонтекстноеМеню" id="2"/>
+			<ExtendedTooltip name="КодПодсказка" id="3"/>
+		</InputField>
+		<InputField name="Наименование" id="4">
+			<DataPath>Объект.Description</DataPath>
+			<ContextMenu name="НаименованиеКонтекстноеМеню" id="5"/>
+			<ExtendedTooltip name="НаименованиеПодсказка" id="6"/>
+		</InputField>
+		<InputField name="НачалоСтажа" id="7">
+			<DataPath>Объект.НачалоСтажа</DataPath>
+			<ContextMenu name="НачалоСтажаКонтекстноеМеню" id="8"/>
+			<ExtendedTooltip name="НачалоСтажаПодсказка" id="9"/>
+		</InputField>
+		<Table name="СведенияКонтрагентов" id="10">
+			<Representation>List</Representation>
+			<DataPath>Объект.СведенияКонтрагентов</DataPath>
+			<RowFilter xsi:nil="true"/>
+			<ContextMenu name="СведенияКонтрагентовКонтекстноеМеню" id="11"/>
+			<AutoCommandBar name="СведенияКонтрагентовКоманднаяПанель" id="12"/>
+			<ExtendedTooltip name="СведенияКонтрагентовПодсказка" id="13"/>
+			<SearchStringAddition name="СведенияКонтрагентовСтрокаПоиска" id="20">
+				<AdditionSource>
+					<Item>СведенияКонтрагентов</Item>
+					<Type>SearchStringRepresentation</Type>
+				</AdditionSource>
+				<ContextMenu name="СведенияКонтрагентовСтрокаПоискаКонтекстноеМеню" id="21"/>
+				<ExtendedTooltip name="СведенияКонтрагентовСтрокаПоискаРасширеннаяПодсказка" id="22"/>
+			</SearchStringAddition>
+			<ViewStatusAddition name="СведенияКонтрагентовСостояниеПросмотра" id="23">
+				<AdditionSource>
+					<Item>СведенияКонтрагентов</Item>
+					<Type>ViewStatusRepresentation</Type>
+				</AdditionSource>
+				<ContextMenu name="СведенияКонтрагентовСостояниеПросмотраКонтекстноеМеню" id="24"/>
+				<ExtendedTooltip name="СведенияКонтрагентовСостояниеПросмотраРасширеннаяПодсказка" id="25"/>
+			</ViewStatusAddition>
+			<SearchControlAddition name="СведенияКонтрагентовУправлениеПоиском" id="26">
+				<AdditionSource>
+					<Item>СведенияКонтрагентов</Item>
+					<Type>SearchControl</Type>
+				</AdditionSource>
+				<ContextMenu name="СведенияКонтрагентовУправлениеПоискомКонтекстноеМеню" id="27"/>
+				<ExtendedTooltip name="СведенияКонтрагентовУправлениеПоискомРасширеннаяПодсказка" id="28"/>
+			</SearchControlAddition>
+			<ChildItems>
+				<InputField name="СведенияКонтрагентовLineNumber" id="14">
+					<DataPath>Объект.СведенияКонтрагентов.LineNumber</DataPath>
+					<ReadOnly>true</ReadOnly>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>№</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СведенияКонтрагентовLineNumberКонтекстноеМеню" id="15"/>
+					<ExtendedTooltip name="СведенияКонтрагентовLineNumberПодсказка" id="16"/>
+				</InputField>
+				<InputField name="СведенияКонтрагентовВидСведения" id="17">
+					<DataPath>Объект.СведенияКонтрагентов.ВидСведения</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Дополнительный реквизит контрагента</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СведенияКонтрагентовВидСведенияКонтекстноеМеню" id="18"/>
+					<ExtendedTooltip name="СведенияКонтрагентовВидСведенияПодсказка" id="19"/>
+				</InputField>
+			</ChildItems>
+		</Table>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Объект" id="1">
+			<Type>
+				<v8:Type>cfg:CatalogObject.ФизическиеЛица</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+		</Attribute>
+	</Attributes>
+</Form>
