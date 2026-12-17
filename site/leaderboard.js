@@ -156,7 +156,7 @@ function attemptRow(r, places) {
   const more = reportLink(r, r.model || 'Модель не указана', 'open-run');
   more.setAttribute('aria-label', 'Открыть разбор — ' + name);
   title.append(more);
-  sub(title, [agentName(r), r.agentVersion, r.local && 'Моя попытка'].filter(Boolean).join(' · '));
+  sub(title, [agentName(r), r.agentVersion].filter(Boolean).join(' · '));
   const tools = node('td', harnessName(r.harness), 'equipment');
   if (outsideCatalog(r, resultCatalog).length) {
     const hint = node('small', 'Вне каталога', 'caution');
@@ -169,7 +169,7 @@ function attemptRow(r, places) {
   const score = node('td', null, 'assessment');
   const bound = !exact(r) && numeric(r.e.score_upper_bound);
   score.append(node('b', bound ? 'не выше ' + number(r.e.score_upper_bound) : exact(r) ? number(r.e.score) + ' из 5' : 'Нет оценки'));
-  const reason = comparisonReason(r);
+  const reason = r.local ? 'Моя попытка' : comparisonReason(r);
   sub(score, stale(r) ? 'Ждёт пересчёта' : reason || grades[r.e.grade] || 'В рейтинге');
   const points = node('td', deduction(r), 'deductions');
   points.title = penaltyLabel(r.e);
