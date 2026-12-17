@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<PredefinedData xmlns="http://v8.1c.ru/8.3/xcf/predef" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CalculationTypePredefinedItems" version="2.20">
+	<Item id="d762cb43-0d0e-5539-9b6d-d36e185f1ca6">
+		<Name>Командировка</Name>
+		<Code>3</Code>
+		<Description>Командировка</Description>
+		<ActionPeriodIsBase>false</ActionPeriodIsBase>
+		<Base>
+			<CalculationType>ChartOfCalculationTypes.ОсновныеНачисления.Тариф</CalculationType>
+			<CalculationType>ChartOfCalculationTypes.ОсновныеНачисления.Премия</CalculationType>
+			<CalculationType>ChartOfCalculationTypes.ОсновныеНачисления.Командировка</CalculationType>
+		</Base>
+	</Item>
+	<Item id="c5f640df-ca52-5a1b-896f-8fa3c99e1e9e">
+		<Name>Премия</Name>
+		<Code>2</Code>
+		<Description>Премия</Description>
+		<ActionPeriodIsBase>false</ActionPeriodIsBase>
+		<Base>
+			<CalculationType>ChartOfCalculationTypes.ОсновныеНачисления.Тариф</CalculationType>
+		</Base>
+		<Displaced>
+			<CalculationType>ChartOfCalculationTypes.ОсновныеНачисления.Командировка</CalculationType>
+		</Displaced>
+	</Item>
+	<Item id="7c4eb5ca-5865-5181-84a6-4c07763c7fea">
+		<Name>Тариф</Name>
+		<Code>1</Code>
+		<Description>Тариф</Description>
+		<ActionPeriodIsBase>false</ActionPeriodIsBase>
+		<Displaced>
+			<CalculationType>ChartOfCalculationTypes.ОсновныеНачисления.Командировка</CalculationType>
+		</Displaced>
+	</Item>
+</PredefinedData>
