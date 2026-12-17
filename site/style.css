@@ -70,7 +70,9 @@ code { font: .9em var(--mono); overflow-wrap: anywhere; }
 @media (min-width: 821px) { #history td { padding: 18px 12px; } }
 #history .btn { flex: none; }
 #history .review { max-width: 46ch; }
-.row-actions .actions { white-space: normal; justify-content: flex-end; max-width: 190px; }
+.row-actions .actions { white-space: normal; justify-content: flex-end; margin-left: auto; gap: 6px; max-width: 148px; }
+.row-actions .actions > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.row-actions .badge { white-space: normal; }
 .row-actions:has(.actions) .details-button { display: none; }
 #history + .empty { background: var(--surface); border-radius: var(--radius); }
 .filter-toggle { display: none; }
@@ -417,6 +419,7 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
 .art { width: min(100%, 300px); justify-self: center; position: relative; }
 .art::before { content: ''; position: absolute; inset: 78% 16% 4%; background: #007aff35; filter: blur(17px); border-radius: 100%; }
 .art img { width: 100%; height: auto; display: block; position: relative; }
+.listing { container: results / inline-size; }
 .list-head { display: flex; gap: 14px; align-items: center; }
 .summary { color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
 .compare { margin-left: auto; color: var(--accent); border-color: currentColor; }
@@ -435,11 +438,9 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
 .sort:not([data-dir=""])::after { opacity: 1; border-width: 2px; }
 .board td { padding: 17px 9px; font-size: 15px; line-height: 1.34; }
 .board th { padding: 13px 9px; white-space: nowrap; }
-.board :is(th,td):first-child { padding-left: 0; }
-.board :is(th,td):last-child { padding-right: 0; }
 .board tr { cursor: pointer; }
 .board tr.mine, .board tr.selected { background: var(--tint); }
-@media (hover:hover) { .row-main:not(.selected):hover { background: var(--bg); } }
+@media (hover:hover) { .row-main:not(.selected,.mine):hover { background: var(--bg); } }
 .board .place { text-align: center; }
 .select-cell input { width: 21px; height: 21px; cursor: pointer; accent-color: var(--blue); }
 /* The model determines the mark, independently of the client that ran it.
@@ -474,12 +475,10 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
 .model-choice select { padding-left: var(--icon-padding, 12px); }
 .open-run { font-size: 16px; font-weight: 620; text-align: left; letter-spacing: -.018em; overflow-wrap: anywhere; }
 .open-run:hover { color: var(--accent); }
-@media (min-width: 981px) { .board .who { width: 23%; } }
-@media (min-width: 981px) { .board .equipment { width: 17%; overflow-wrap: anywhere; } }
-@media (min-width: 981px) { .board .assessment { width: 16%; } }
+.board .author, .board .identity small, .board .equipment { overflow-wrap: anywhere; }
 .assessment b { font-size: 16px; font-weight: 610; }
 .board .caution { color: var(--unknown); }
-.board .author, .board .elapsed, .board .usage, .board .assessment b { white-space: nowrap; }
+.board .author small, .board .assessment b { white-space: nowrap; }
 .author a { color: inherit; }
 .row-actions { text-align: right !important; white-space: nowrap; }
 .download, .details-button { display: inline-grid; vertical-align: middle; place-items: center; color: var(--muted); width: 34px; height: 38px; border-radius: 10px; }
@@ -501,6 +500,81 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
 .method details[open] summary::after { content: '−'; }
 .method p { color: var(--muted); }
 .foot { padding: 24px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; color: var(--muted); font-size: 14px; }
+@container results (width > 922px) {
+  .board :is(th,td):first-child { padding-left: 12px; }
+  .board :is(th,td):last-child { padding-right: 12px; }
+  .board .who { width: 22%; }
+  .board .equipment { width: 16%; }
+  .board .assessment { width: 15%; }
+  .board .elapsed, .board .usage { white-space: nowrap; }
+  .board .row-actions .actions { min-width: 108px; }
+}
+/* Keep the same tracks for every attempt, including local publication controls. */
+@container results (max-width: 922px) {
+  .filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .filters .mobile-sort { display: flex; }
+  .board, .board tbody { display: block; }
+  .board thead { display: none; }
+  .board tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(194px, 30%) 120px;
+    grid-template-areas: 'name score actions' 'tools time actions' 'author usage points';
+    gap: 8px 16px;
+    align-items: start;
+    padding: 18px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .board tbody tr:has(.select-cell, .place) {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(194px, 30%) 120px;
+    grid-template-areas: 'pick name score actions' 'rank tools time actions' '. author usage points';
+  }
+  .board tbody tr td { padding: 0; border: 0; min-width: 0; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+  .board .who { grid-area: name; }
+  .board .place { grid-area: rank; }
+  .board tr:not(:has(.select-cell)) .place { grid-area: pick; }
+  .board .select-cell { grid-area: pick; }
+  .board .select-cell input { margin: 0; display: block; }
+  .board .equipment { grid-area: tools; }
+  .board .assessment { grid-area: score; }
+  .board .deductions { grid-area: points; text-align: right; }
+  .board .elapsed { grid-area: time; }
+  .board .usage { grid-area: usage; }
+  .board .author { grid-area: author; }
+  .board .row-actions { grid-area: actions; }
+  .board .deductions::before { content: 'Штрафы '; color: var(--muted); }
+  .board .elapsed::before { content: 'Время '; color: var(--muted); }
+  .board .usage::before { content: 'Токены '; color: var(--muted); }
+  .board :is(.author,.usage,.elapsed) small { display: inline-block; margin: 0 0 0 8px; }
+  .board .identity { --icon: 26px; --gap: 10px; align-items: flex-start; }
+  .board .download, .board .details-button { width: 44px; height: 44px; }
+}
+@container results (610px < width <= 922px) {
+  .board .equipment, .board .author { padding-left: 36px; }
+}
+@container results (max-width: 610px) {
+  .board tbody tr.row-main {
+    grid-template-columns: minmax(0, 1fr) clamp(108px, 35cqi, 126px);
+    grid-template-areas: 'name score' 'tools tools' 'time points' 'author actions';
+    gap: 8px 10px;
+    padding: 16px 10px 10px;
+  }
+  .board tbody tr.mine {
+    grid-template-areas: 'name score' 'tools tools' 'time points' 'author author' 'actions actions';
+    padding-bottom: 16px;
+  }
+  .board tr.row-main:has(.select-cell) .who { padding-left: 30px; }
+  .board tr.row-main .select-cell { grid-area: name; justify-self: start; z-index: 1; }
+  .board tr.row-main .place { grid-area: tools; justify-self: end; }
+  .board tr:has(.place) .equipment { padding-right: 78px; }
+  .board .place::before { content: 'Место '; }
+  .board .usage { display: none; }
+  .board .identity { --icon: 21px; --gap: 8px; }
+  .board .assessment { text-align: right; }
+  .board .assessment b { font-size: 15px; white-space: normal; }
+  .board .author { align-self: center; }
+  .board .row-actions .actions { max-width: none; justify-content: space-between; margin-top: 4px; }
+  .board .equipment small { display: inline-block; margin: 0 0 0 6px; }
+}
 @media (max-width: 1100px) {
   :root { --gutter: 3vw; }
   .board td, .board th { padding-inline: 5px; }
@@ -508,28 +582,6 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
 }
 @media (max-width: 980px) {
   .hero { padding: 34px 0; }
-  .board, .board tbody { display: block; }
-  .board thead { display: none; }
-  .board tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name score actions' 'tools time points' 'author usage usage'; gap: 10px 16px; border-bottom: 1px solid var(--line); padding: 18px 0; }
-  .board tr:has(.select-cell), .board tr:has(.place) { grid-template-areas: 'pick name score actions' 'rank tools time points' '. author usage usage'; grid-template-columns: auto minmax(0,1fr) auto auto; }
-  .board tr:has(.place):not(:has(.select-cell)) .place { grid-area: pick; }
-  .board tbody tr td { padding: 0; border: 0; width: auto; font-size: 14px; align-self: center; white-space: normal; overflow-wrap: anywhere; }
-  .board .who { grid-area: name; }
-  .board .place { grid-area: rank; }
-  .board .select-cell { grid-area: pick; }
-  .board .equipment { grid-area: tools; }
-  .board .assessment { grid-area: score; }
-  .board .deductions { grid-area: points; }
-  .deductions::before { content: 'Штрафы '; color: var(--muted); }
-  .board .elapsed { grid-area: time; }
-  .elapsed::before { content: 'Время '; color: var(--muted); }
-  .board .usage { grid-area: usage; }
-  .usage::before { content: 'Токены '; color: var(--muted); }
-  .board .author { grid-area: author; }
-  .board .row-actions { grid-area: actions; }
-  .board :is(.author,.usage,.elapsed) small { display: inline; margin-left: 8px; }
-  .filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .filters .mobile-sort { display: flex; }
   .tabs, .nav-items { gap: 18px; }
 }
 @media (max-width: 760px) {
@@ -560,22 +612,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px;
   .filters .mobile-sort { display: flex; grid-column: auto; }
   .filters .link-button { grid-column: auto; }
   select.field { font-size: 14px; padding: 10px 28px 10px 10px; background-position: right 10px center; }
-  .board tbody tr.row-main { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: 'name score' 'tools actions' 'time points' 'author author'; gap: 6px; margin: 0; padding: 18px 0; }
-  .board tr.row-main:has(.select-cell) .who { padding-left: 30px; }
-  .board tr.row-main:has(.select-cell) .select-cell { grid-area: name; justify-self: start; z-index: 1; }
-  .board tr.row-main .place, .board tr.row-main:has(.place):not(:has(.select-cell)) .place { grid-area: author; justify-self: end; }
-  .board .place::before { content: 'Место '; }
-  .board .usage { display: none; }
-  .identity { --icon: 21px; --gap: 8px; align-items: flex-start; }
   .pair thead span { display: block; --icon: 19px; }
   .pair thead span::before { display: block; margin-bottom: calc(var(--margin) + 6px); }
-  .board .assessment, .board .deductions { text-align: right; max-width: 136px; }
-  .board .assessment b { font-size: 15px; white-space: normal; }
-  .board .author { padding-right: 68px; }
-  .board .row-actions .actions { max-width: 136px; }
-  .board .row-actions .btn { white-space: normal; }
-  .board .equipment small { display: inline; margin-left: 6px; }
-  .board .equipment, .board .author, .board .elapsed, .board .deductions { font-size: 13px; }
   .selection { flex-wrap: wrap; padding: 12px; gap: 8px; }
   #selection-label { width: 100%; text-align: center; font-size: 14px; }
   .ask.pair { padding: 0 12px 12px; }
